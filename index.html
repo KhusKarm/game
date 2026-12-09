@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Polarity Orbit</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <title>Orbit</title>
   <style>
     :root {
       --bg: #050507;
@@ -284,6 +285,15 @@
       backdrop-filter: blur(3px);
     }
 
+    .app-logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      object-fit: cover;
+    }
+
     .graphic-guide {
       margin: 14px 0 26px;
       display: flex;
@@ -506,6 +516,7 @@
 
     <!-- Start Overlay (pure graphics explanation + live rotating orbit behind) -->
     <div class="overlay" id="start-overlay">
+      <img src="logo.png" alt="Orbit" class="app-logo" />
       <h1>Orbit</h1>
       <div class="graphic-guide">
         <svg width="210" height="58" viewBox="0 0 210 58" fill="none">
@@ -1332,6 +1343,7 @@
         localStorage.getItem("orbit_story_stage") ||
         ((Number(localStorage.getItem("orbit_story_unlocked") || 1) - 1) * SUBS_PER_CHAPTER + 1)
       );
+      let tutorialStep = 0; // 0 = off, 1 = hold left/red, 2 = hold right/blue, 3 = dodge cross
 
       function getChapterAndSub(stageNum) {
         const clamped = Math.max(1, Math.min(TOTAL_STORY_STAGES, stageNum));
@@ -1486,6 +1498,15 @@
         objects = [];
         particles = [];
         floatingTexts = [];
+
+        // Interactive tutorial on first play of Story Level 1 (Awakening I)
+        const tutDone = localStorage.getItem("orbit_tutorial_done") === "1";
+        if (gameMode === "story" && storyStage === 1 && !tutDone) {
+          tutorialStep = 1;
+          spawnTutorialStep(1);
+        } else {
+          tutorialStep = 0;
+        }
         startOverlay.classList.add("hidden");
         levelsOverlay.classList.add("hidden");
         sublevelsOverlay.classList.add("hidden");
@@ -1582,7 +1603,68 @@
         sublevelsOverlay.classList.remove("hidden");
       });
 
+      function spawnTutorialStep(step) {
+        objects = [];
+        if (step === 1) {
+          // Step 1: Hold Left to stick Red to Red
+          objects.push({
+            type: "red",
+            shape: "circle",
+            x: ringX - ringR * 0.85,
+            baseX: ringX - ringR * 0.85,
+            y: -20,
+            vy: 105,
+            r: 9,
+            rot: 0,
+            motion: "none",
+            age: 0,
+            hit: false,
+            passed: false
+          });
+        } else if (step === 2) {
+          // Step 2: Hold Right to stick Blue to Blue
+          objects.push({
+            type: "blue",
+            shape: "circle",
+            x: ringX + ringR * 0.85,
+            baseX: ringX + ringR * 0.85,
+            y: -20,
+            vy: 105,
+            r: 9,
+            rot: 0,
+            motion: "none",
+            age: 0,
+            hit: false,
+            passed: false
+          });
+        } else if (step === 3) {
+          // Step 3: Rotate to let Cross pass through gap
+          objects.push({
+            type: "bomb",
+            shape: "cross",
+            x: ringX + ringR * 0.55,
+            baseX: ringX + ringR * 0.55,
+            y: -20,
+            vy: 105,
+            r: 10,
+            rot: 0,
+            motion: "none",
+            age: 0,
+            hit: false,
+            passed: false
+          });
+        }
+      }
+
       function takeHit(x, y, isCross = false) {
+        if (tutorialStep > 0) {
+          // Never lose lives during tutorial; gently retry the current tutorial step
+          shakeTimer = 0.2;
+          spawnBurst(x, y, "#ffffff", 12, 150);
+          playTone(180, 0.16, "sine", 0.06);
+          spawnTutorialStep(tutorialStep);
+          return;
+        }
         if (invulnTimer > 0) return;
         hp -= 1;
         partHits += 1;
@@ -1939,7 +2021,7 @@
             ? objects.length === 0
             : (objects.length === 0 || topY >= clearThreshold);
 
-          if (readyToCountDown) {
+          if (tutorialStep === 0 && readyToCountDown) {
             waveCooldown -= dt;
             if (waveCooldown <= 0) spawnChoreographedWave();
           }
@@ -1980,7 +2062,12 @@
               addFloatText(o.x, o.y - 12, "+15", "#a1a1aa");
               playTone(720, 0.05, "sine", 0.035);
 
-              if (overdriveTimer <= 0) {
+              if (tutorialStep === 3) {
+                tutorialStep = 0;
+                localStorage.setItem("orbit_tutorial_done", "1");
+                addFloatText(ringX, ringY - ringR - 20, "READY!", "#fafafa");
+                waveCooldown = 1.0;
+              } else if (overdriveTimer <= 0) {
                 crossStreak += 1;
                 if (crossStreak >= CROSSES_FOR_WHITE) {
                   crossStreak = 0;
@@ -2033,6 +2120,14 @@
                   spawnBurst(o.x, o.y, fxColor, 12, 160);
                   addFloatText(o.x, o.y - 10, `+${pts}`, fxColor);
                   playTone((o.type === "red" ? 400 : 460) + Math.min(combo, 12) * 30, 0.1, "sine", 0.07);
+
+                  if (tutorialStep === 1 && o.type === "red") {
+                    tutorialStep = 2;
+                    spawnTutorialStep(2);
+                  } else if (tutorialStep === 2 && o.type === "blue") {
+                    tutorialStep = 3;
+                    spawnTutorialStep(3);
+                  }
                 } else {
                   takeHit(o.x, o.y);
                 }
@@ -2042,8 +2137,13 @@
               }
             }
 
-            // Off-screen cleanup (missed Red/Blue breaks combo)
+            // Off-screen cleanup (missed Red/Blue breaks combo; tutorial respawns current step)
             if (o.y > H + 50) {
+              if (tutorialStep > 0) {
+                objects.splice(i, 1);
+                spawnTutorialStep(tutorialStep);
+                continue;
+              }
               if (o.type === "red" || o.type === "blue") combo = 0;
               objects.splice(i, 1);
             }
@@ -2313,7 +2413,38 @@
         }
         ctx.globalAlpha = 1;
 
-        if (state === "playing" && partBannerTimer > 0) {
+        // Interactive Tutorial Overlay (on canvas during Story Awakening I first run)
+        if (state === "playing" && tutorialStep > 0) {
+          ctx.save();
+          if (tutorialStep === 1) {
+            ctx.fillStyle = "rgba(239, 68, 68, 0.07)";
+            ctx.fillRect(0, 0, W / 2, H);
+          } else if (tutorialStep === 2) {
+            ctx.fillStyle = "rgba(59, 130, 246, 0.07)";
+            ctx.fillRect(W / 2, 0, W / 2, H);
+          }
+
+          ctx.fillStyle = "#fafafa";
+          ctx.textAlign = "center";
+          ctx.font = "700 13px -apple-system, sans-serif";
+          const title = tutorialStep === 1
+            ? "HOLD LEFT SIDE  ⟲"
+            : tutorialStep === 2
+            ? "HOLD RIGHT SIDE  ⟳"
+            : "ROTATE TO DODGE  ✕";
+          const sub = tutorialStep === 1
+            ? "Stick Red to Red Arc"
+            : tutorialStep === 2
+            ? "Stick Blue to Blue Arc"
+            : "Let Cross pass through the gap";
+          ctx.fillText(title, ringX, H * 0.34);
+          ctx.fillStyle = "#a1a1aa";
+          ctx.font = "500 12px -apple-system, sans-serif";
+          ctx.fillText(sub, ringX, H * 0.34 + 20);
+          ctx.restore();
+        }
+
+        if (state === "playing" && tutorialStep === 0 && partBannerTimer > 0) {
           ctx.save();
           ctx.globalAlpha = Math.min(1, partBannerTimer * 1.4) * 0.85;
           ctx.fillStyle = "#fafafa";
