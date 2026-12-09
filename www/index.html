@@ -119,20 +119,33 @@
     }
 
     .pip {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--white);
+      width: 15px;
+      height: 15px;
+      display: grid;
+      place-items: center;
       transition: transform 0.2s, opacity 0.2s;
     }
 
-    .pip.half {
-      background: linear-gradient(90deg, var(--white) 50%, rgba(255, 255, 255, 0.18) 50%);
+    .pip svg {
+      width: 100%;
+      height: 100%;
+      fill: var(--red);
+      filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.45));
+    }
+
+    .pip.half svg {
+      fill: url(#halfHeartGrad);
+      filter: none;
     }
 
     .pip.lost {
-      opacity: 0.18;
-      transform: scale(0.75);
+      opacity: 0.28;
+      transform: scale(0.8);
+    }
+
+    .pip.lost svg {
+      fill: #52525b;
+      filter: none;
     }
 
     .mute-btn {
@@ -352,9 +365,17 @@
       </div>
       <div class="hud-right">
         <div class="hp-pips" id="hp-el">
-          <div class="pip"></div>
-          <div class="pip"></div>
-          <div class="pip"></div>
+          <svg width="0" height="0" style="position:absolute">
+            <defs>
+              <linearGradient id="halfHeartGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="50%" stop-color="#ef4444" />
+                <stop offset="50%" stop-color="#52525b" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="pip"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
+          <span class="pip"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
+          <span class="pip"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
         </div>
         <button class="mute-btn" id="mute-btn" title="Toggle Sound">🔊</button>
       </div>
@@ -477,7 +498,7 @@
         osc.type = type;
         osc.frequency.setValueAtTime(freq, now);
         if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
-        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.setValueAtTime(Math.min(0.25, gainVal * 1.6), now);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
@@ -489,7 +510,7 @@
         muted = !muted;
         muteBtn.textContent = muted ? "🔇" : "🔊";
         if (musicMaster && audioCtx) {
-          musicMaster.gain.setTargetAtTime(muted ? 0 : 0.16, audioCtx.currentTime, 0.15);
+          musicMaster.gain.setTargetAtTime(muted ? 0 : 0.28, audioCtx.currentTime, 0.15);
         }
       });
 
@@ -678,7 +699,7 @@
           const now = audioCtx.currentTime;
           musicMaster.gain.cancelScheduledValues(now);
           musicMaster.gain.setValueAtTime(0.0001, now);
-          musicMaster.gain.linearRampToValueAtTime(muted ? 0 : 0.16, now + 1.2);
+          musicMaster.gain.linearRampToValueAtTime(muted ? 0 : 0.28, now + 1.2);
 
           const stepMs = (60 / theme.bpm / 2) * 1000; // eighth-note grid
           const melPattern = [0, 2, 4, 2, 5, 4, 3, 1]; // hypnotic modal arpeggio
@@ -1027,7 +1048,7 @@
           comboEl.style.color = "#71717a";
         }
 
-        const pips = hpEl.children;
+        const pips = hpEl.querySelectorAll(".pip");
         for (let i = 0; i < pips.length; i++) {
           const isFull = hp >= i + 1;
           const isHalf = !isFull && hp >= i + 0.5;
