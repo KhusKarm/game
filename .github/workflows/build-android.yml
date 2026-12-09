@@ -31,12 +31,14 @@ jobs:
           yes | "$SDK_MGR" --licenses > /dev/null 2>&1 || true
           "$SDK_MGR" "platforms;android-37" "build-tools;37.0.0" || true
 
-      - name: Install npm dependencies & sync Capacitor
+      - name: Install npm dependencies
+        run: npm install
+
+      - name: Sync web assets to Android
         run: |
-          npm install
           mkdir -p www
           cp index.html www/index.html
-          npx cap sync android
+          npx cap copy android
 
       - name: Decode Upload Keystore (if configured)
         env:
