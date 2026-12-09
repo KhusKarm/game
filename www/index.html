@@ -230,6 +230,82 @@
       transform: scale(0.95);
     }
 
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 240px;
+    }
+
+    .secondary-btn {
+      background: transparent;
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 12px 28px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+
+    .secondary-btn:active {
+      transform: scale(0.95);
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 310px;
+      margin: 18px 0 24px;
+    }
+
+    .lvl-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 12px 10px;
+      color: var(--white);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+
+    .lvl-card:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .lvl-card.current {
+      border-color: var(--white);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .lvl-card:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+    }
+
+    .lvl-num {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .lvl-name {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
     .hint {
       margin-top: 22px;
       font-size: 11px;
@@ -292,8 +368,37 @@
         <span class="rule-pill"><span class="dot blue"></span>Stick</span>
         <span class="rule-pill"><span class="cross-icon">✕</span>Dodge</span>
       </div>
-      <button class="play-btn" id="start-btn">Play</button>
+      <div class="btn-stack">
+        <button class="play-btn" id="story-btn">Story Mode</button>
+        <button class="secondary-btn" id="start-btn">Endless</button>
+      </div>
       <div class="hint">Hold Left / Right &nbsp;•&nbsp; ← / →</div>
+    </div>
+
+    <!-- Story Level Select Overlay -->
+    <div class="overlay hidden" id="levels-overlay">
+      <h1>Story</h1>
+      <div class="levels-grid" id="levels-grid"></div>
+      <button class="secondary-btn" id="levels-back-btn">Back</button>
+    </div>
+
+    <!-- Level Complete Overlay -->
+    <div class="overlay hidden" id="levelclear-overlay">
+      <h1 id="clear-title">Level Clear</h1>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-num" id="clear-score">0</div>
+          <div class="stat-lbl">Score</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="clear-combo">0x</div>
+          <div class="stat-lbl">Combo</div>
+        </div>
+      </div>
+      <div class="btn-stack">
+        <button class="play-btn" id="next-level-btn">Next Level</button>
+        <button class="secondary-btn" id="clear-levels-btn">Levels</button>
+      </div>
     </div>
 
     <!-- Game Over Overlay -->
@@ -313,7 +418,10 @@
           <div class="stat-lbl">Combo</div>
         </div>
       </div>
-      <button class="play-btn" id="restart-btn">Retry</button>
+      <div class="btn-stack">
+        <button class="play-btn" id="restart-btn">Retry</button>
+        <button class="secondary-btn" id="gameover-menu-btn">Menu</button>
+      </div>
     </div>
   </div>
 
@@ -329,9 +437,20 @@
       const overdriveEl = document.getElementById("overdrive-el");
       const muteBtn = document.getElementById("mute-btn");
       const startOverlay = document.getElementById("start-overlay");
+      const levelsOverlay = document.getElementById("levels-overlay");
+      const levelsGrid = document.getElementById("levels-grid");
+      const levelsBackBtn = document.getElementById("levels-back-btn");
+      const levelclearOverlay = document.getElementById("levelclear-overlay");
+      const clearTitleEl = document.getElementById("clear-title");
+      const clearScoreEl = document.getElementById("clear-score");
+      const clearComboEl = document.getElementById("clear-combo");
+      const nextLevelBtn = document.getElementById("next-level-btn");
+      const clearLevelsBtn = document.getElementById("clear-levels-btn");
       const gameoverOverlay = document.getElementById("gameover-overlay");
+      const storyBtn = document.getElementById("story-btn");
       const startBtn = document.getElementById("start-btn");
       const restartBtn = document.getElementById("restart-btn");
+      const gameoverMenuBtn = document.getElementById("gameover-menu-btn");
       const finalScoreEl = document.getElementById("final-score");
       const bestScoreEl = document.getElementById("best-score");
       const maxComboEl = document.getElementById("max-combo");
@@ -841,6 +960,21 @@
       let partBannerTimer = 0;
       let partHits = 0;
 
+      // Story Mode State & Sequential Levels
+      const STORY_LEVELS = [
+        { id: 1, name: "Awakening", waves: 5, speed: 155, orbitScale: 1.0, shapes: ["circle"], bombShape: "cross", patterns: [0, 1, 2] },
+        { id: 2, name: "Duality", waves: 6, speed: 172, orbitScale: 1.08, shapes: ["circle", "triangle"], bombShape: "cross", patterns: [0, 1, 2] },
+        { id: 3, name: "Pendulum", waves: 6, speed: 185, orbitScale: 1.15, shapes: ["circle", "triangle", "square"], bombShape: "cross", patterns: [0, 1, 2, 3] },
+        { id: 4, name: "Horizon", waves: 7, speed: 198, orbitScale: 1.0, shapes: ["triangle", "square"], bombShape: "rect", patterns: [0, 1, 2, 3] },
+        { id: 5, name: "Vortex", waves: 7, speed: 210, orbitScale: 0.92, shapes: ["circle", "triangle", "square"], bombShape: "rect", patterns: [1, 2, 3, 4] },
+        { id: 6, name: "Fracture", waves: 8, speed: 222, orbitScale: 1.18, shapes: ["triangle", "square", "poly"], bombShape: "cross", patterns: [0, 2, 3, 4] },
+        { id: 7, name: "Eclipse", waves: 8, speed: 234, orbitScale: 0.84, shapes: ["square", "poly"], bombShape: "rect", patterns: [1, 2, 3, 4] },
+        { id: 8, name: "Ascension", waves: 9, speed: 248, orbitScale: 1.24, shapes: ["circle", "triangle", "square", "poly"], bombShape: "rect", patterns: [0, 1, 2, 3, 4] }
+      ];
+      let gameMode = "endless"; // "story" | "endless"
+      let storyLevel = 1;
+      let storyUnlocked = Number(localStorage.getItem("orbit_story_unlocked") || 1);
+
       // Circular Orbit Radius Growth (pure circle, clearly visible step per Part)
       let ringScale = 1.0;
       let targetScale = 1.0;
@@ -855,20 +989,41 @@
       const ORBIT_SCALES = [1.0, 1.18, 0.86, 1.28, 0.82];
 
       function applyShapeForPart(partNum) {
-        targetScale = ORBIT_SCALES[(partNum - 1) % ORBIT_SCALES.length];
+        if (gameMode === "story") {
+          const lvl = STORY_LEVELS[storyLevel - 1] || STORY_LEVELS[0];
+          targetScale = lvl.orbitScale;
+        } else {
+          targetScale = ORBIT_SCALES[(partNum - 1) % ORBIT_SCALES.length];
+        }
+      }
+
+      function renderLevelsGrid() {
+        levelsGrid.innerHTML = "";
+        STORY_LEVELS.forEach((lvl) => {
+          const btn = document.createElement("button");
+          btn.className = "lvl-card" + (lvl.id === storyUnlocked ? " current" : "");
+          btn.disabled = lvl.id > storyUnlocked;
+          btn.innerHTML = `<span class="lvl-num">${lvl.id > storyUnlocked ? "🔒 " : ""}${lvl.id}</span><span class="lvl-name">${lvl.name}</span>`;
+          btn.addEventListener("click", () => {
+            ensureAudio();
+            startGame("story", lvl.id);
+          });
+          levelsGrid.appendChild(btn);
+        });
       }
 
       function updateHUD() {
         scoreEl.textContent = Math.floor(score);
+        const prefix = gameMode === "story" ? `LVL ${storyLevel}` : `PART ${part}`;
         if (overdriveTimer > 0) {
-          comboEl.textContent = `PART ${part} • WHITE ${Math.ceil(overdriveTimer)}S`;
+          comboEl.textContent = `${prefix} • WHITE ${Math.ceil(overdriveTimer)}S`;
           comboEl.style.color = "#fafafa";
         } else if (combo > 1) {
           const mult = 1 + Math.floor(combo / 5);
-          comboEl.textContent = `PART ${part} • ${combo}X (${mult}X)`;
+          comboEl.textContent = `${prefix} • ${combo}X (${mult}X)`;
           comboEl.style.color = "#a1a1aa";
         } else {
-          comboEl.textContent = `PART ${part}`;
+          comboEl.textContent = prefix;
           comboEl.style.color = "#71717a";
         }
 
@@ -906,8 +1061,10 @@
         floatingTexts.push({ x, y, text, color, life: 0.65, maxLife: 0.65 });
       }
 
-      function startGame() {
+      function startGame(mode = "endless", levelNum = storyUnlocked) {
         pickNewBgTheme();
+        gameMode = mode;
+        storyLevel = Math.max(1, Math.min(STORY_LEVELS.length, levelNum));
         state = "playing";
         angle = -Math.PI / 2;
         angVel = 0;
@@ -922,7 +1079,7 @@
         shakeTimer = 0;
         redPulse = 0;
         bluePulse = 0;
-        part = 1;
+        part = gameMode === "story" ? storyLevel : 1;
         waveInPart = 0;
         partBannerTimer = 1.6;
         partHits = 0;
@@ -930,25 +1087,54 @@
         targetScale = 1.0;
         isExpanding = false;
         activeRotDir = 0;
-        applyShapeForPart(1);
-        setBgDirectionForPart(1);
+        applyShapeForPart(part);
+        setBgDirectionForPart(part);
         waveCooldown = 1.0;
         objects = [];
         particles = [];
         floatingTexts = [];
         startOverlay.classList.add("hidden");
+        levelsOverlay.classList.add("hidden");
+        levelclearOverlay.classList.add("hidden");
         gameoverOverlay.classList.add("hidden");
         updateHUD();
         startMeditationMusic();
       }
 
+      storyBtn.addEventListener("click", () => {
+        ensureAudio();
+        renderLevelsGrid();
+        startOverlay.classList.add("hidden");
+        levelsOverlay.classList.remove("hidden");
+      });
+      levelsBackBtn.addEventListener("click", () => {
+        levelsOverlay.classList.add("hidden");
+        startOverlay.classList.remove("hidden");
+      });
       startBtn.addEventListener("click", () => {
         ensureAudio();
-        startGame();
+        startGame("endless");
       });
       restartBtn.addEventListener("click", () => {
         ensureAudio();
-        startGame();
+        startGame(gameMode, storyLevel);
+      });
+      gameoverMenuBtn.addEventListener("click", () => {
+        gameoverOverlay.classList.add("hidden");
+        startOverlay.classList.remove("hidden");
+      });
+      nextLevelBtn.addEventListener("click", () => {
+        ensureAudio();
+        if (storyLevel < STORY_LEVELS.length) {
+          startGame("story", storyLevel + 1);
+        } else {
+          startGame("endless");
+        }
+      });
+      clearLevelsBtn.addEventListener("click", () => {
+        renderLevelsGrid();
+        levelclearOverlay.classList.add("hidden");
+        levelsOverlay.classList.remove("hidden");
       });
 
       function takeHit(x, y, isCross = false) {
@@ -980,10 +1166,40 @@
         }
       }
 
-      // --- Reachability-Guaranteed, Flow-Paced Wave Generator ---
+      // --- Reachability-Guaranteed, Flow-Paced Wave Generator (Story & Endless) ---
+      function pickObjShape(allowedShapes) {
+        return allowedShapes[Math.floor(Math.random() * allowedShapes.length)];
+      }
+
+      function shapeSpeedFactor(shape) {
+        if (shape === "triangle") return 1.12;
+        if (shape === "square") return 0.92;
+        if (shape === "poly") return 0.98;
+        return 1.0;
+      }
+
       function spawnChoreographedWave() {
-        if (waveInPart >= WAVES_PER_PART) {
-          // Level/Part clear: pause with no balls before next Part
+        const lvlCfg = gameMode === "story" ? STORY_LEVELS[storyLevel - 1] : null;
+        const maxWaves = lvlCfg ? lvlCfg.waves : WAVES_PER_PART;
+
+        if (waveInPart >= maxWaves) {
+          if (gameMode === "story") {
+            // Story Level Complete! Unlock next level & save progress
+            state = "levelclear";
+            if (storyLevel >= storyUnlocked && storyLevel < STORY_LEVELS.length) {
+              storyUnlocked = storyLevel + 1;
+              localStorage.setItem("orbit_story_unlocked", storyUnlocked);
+            }
+            clearTitleEl.textContent = storyLevel < STORY_LEVELS.length ? `Level ${storyLevel} Clear` : "Story Complete";
+            clearScoreEl.textContent = Math.floor(score);
+            clearComboEl.textContent = `${maxCombo}x`;
+            nextLevelBtn.textContent = storyLevel < STORY_LEVELS.length ? "Next Level" : "Play Endless";
+            playTone(587.33, 0.28, "triangle", 0.08, 1046.5);
+            levelclearOverlay.classList.remove("hidden");
+            return;
+          }
+
+          // Endless Mode Part clear: pause with no balls before next Part
           part += 1;
           waveInPart = 0;
           partHits = 0;
@@ -992,21 +1208,26 @@
           setBgDirectionForPart(part);
           score += 50;
           playTone(587.33, 0.22, "triangle", 0.06, 880);
-          waveCooldown = 1.8; // clean no-ball gap between Parts
+          waveCooldown = 1.8;
           return;
         }
         waveInPart += 1;
 
-        // Snappy, readable speed curve: starts at 160 px/s, plateaus around ~300 px/s
         const diff = 1 - Math.exp(-(part - 1) * 0.22);
-        const baseSpeed = 160 + diff * 140;
+        const baseSpeed = lvlCfg ? lvlCfg.speed : (160 + diff * 140);
         const rx = ringR * targetScale;
 
-        // From Part 2 onward, occasionally drop a +0.5 Life orb when below max HP
+        const allowedShapes = lvlCfg
+          ? lvlCfg.shapes
+          : (part === 1 ? ["circle"] : part === 2 ? ["circle", "triangle"] : part === 3 ? ["circle", "triangle", "square"] : ["circle", "triangle", "square", "poly"]);
+        const bombShape = lvlCfg ? lvlCfg.bombShape : (part >= 4 && Math.random() < 0.45 ? "rect" : "cross");
+
+        // Drop a Green Heart (+0.5 life) in Part/Level 2+ when below max HP
         if (part >= 2 && hp < 3 && waveInPart === 3) {
           const theta = -Math.PI * (0.25 + Math.random() * 0.5);
           objects.push({
             type: "life",
+            shape: "heart",
             x: ringX + Math.cos(theta) * rx * 0.9,
             baseX: ringX,
             y: -45,
@@ -1020,22 +1241,24 @@
           });
         }
 
-        // Tension-Release Flow Curve within each 5-wave Part:
-        // Wave 1-2: Build (single-color stream or symmetric pair)
-        // Wave 3-4: Peak (alternating or bomb gate + catch)
-        // Wave 5: Release (smooth rewarding sweep)
         let pattern = 0;
-        if (waveInPart <= 2) {
-          pattern = waveInPart === 1 ? 0 : 1;
-        } else if (waveInPart <= 4) {
-          pattern = part === 1 ? 2 : (Math.random() < 0.5 ? 2 : 3);
+        if (lvlCfg) {
+          const pool = lvlCfg.patterns;
+          pattern = pool[(waveInPart - 1) % pool.length];
         } else {
-          pattern = 0; // Release wave
+          if (waveInPart <= 2) {
+            pattern = waveInPart === 1 ? 0 : 1;
+          } else if (waveInPart <= 4) {
+            pattern = part === 1 ? 2 : (Math.random() < 0.5 ? 2 : (part >= 5 && Math.random() < 0.4 ? 4 : 3));
+          } else {
+            pattern = 0;
+          }
         }
 
         if (pattern === 0) {
-          // 1. Reachability-Guaranteed Smooth Sweep (steady 1.05x flow)
-          const waveSpeed = baseSpeed * 1.05;
+          // 1. Reachability-Guaranteed Smooth Sweep
+          const shape = pickObjShape(allowedShapes);
+          const waveSpeed = baseSpeed * 1.05 * shapeSpeedFactor(shape);
           const type = Math.random() < 0.5 ? "red" : "blue";
           const count = part === 1 ? 3 : Math.min(6, 3 + Math.floor(part / 2));
           const stepY = 82 - diff * 16;
@@ -1048,13 +1271,17 @@
             const x = ringX + Math.cos(theta) * rx * 0.92;
             objects.push({
               type,
+              shape,
               x,
               baseX: x,
               y: -25 - i * stepY,
               vy: waveSpeed,
               r: 9,
               rot: 0,
-              motion: "none",
+              motion: shape === "poly" ? "sway" : "none",
+              amp: rx * 0.14,
+              freq: 2.2,
+              phase: i * 0.8,
               age: 0,
               hit: false,
               passed: false
@@ -1064,8 +1291,9 @@
           }
           waveCooldown = 0.55 - diff * 0.22;
         } else if (pattern === 1) {
-          // 2. Symmetric Red/Blue Pair (0.95x balanced speed)
-          const waveSpeed = baseSpeed * 0.95;
+          // 2. Symmetric Red/Blue Pair
+          const shape = pickObjShape(allowedShapes);
+          const waveSpeed = baseSpeed * 0.95 * shapeSpeedFactor(shape);
           const count = part === 1 ? 1 : Math.min(3, 1 + Math.floor(part / 2));
           const redLeft = Math.random() < 0.5;
           const stepY = 125 - diff * 18;
@@ -1074,7 +1302,9 @@
             const y = -25 - i * stepY;
             objects.push({
               type: "red",
+              shape,
               x: ringX + side * rx * 0.85,
+              baseX: ringX + side * rx * 0.85,
               y,
               vy: waveSpeed,
               r: 9,
@@ -1086,7 +1316,9 @@
             });
             objects.push({
               type: "blue",
+              shape,
               x: ringX - side * rx * 0.85,
+              baseX: ringX - side * rx * 0.85,
               y,
               vy: waveSpeed,
               r: 9,
@@ -1099,7 +1331,7 @@
           }
           waveCooldown = 0.6 - diff * 0.22;
         } else if (pattern === 2) {
-          // 3. Fair Cross Gate (slower 0.76x speed so you can read the swing & thread the gap)
+          // 3. Fair Cross / Rotating Rectangle Gate
           const waveSpeed = baseSpeed * 0.76;
           const count = part >= 4 ? 2 : 1;
           for (let i = 0; i < count; i++) {
@@ -1107,11 +1339,12 @@
             const staticX = ringX + (Math.random() < 0.5 ? -1 : 1) * rx * 0.45;
             objects.push({
               type: "bomb",
+              shape: bombShape,
               x: isOsc ? ringX : staticX,
               baseX: isOsc ? ringX : staticX,
               y: -30 - i * 145,
               vy: waveSpeed,
-              r: 10,
+              r: bombShape === "rect" ? 12 : 10,
               rot: 0,
               motion: isOsc ? "oscillate" : "none",
               amp: rx * 0.58,
@@ -1123,22 +1356,24 @@
             });
           }
           waveCooldown = 0.55 - diff * 0.2;
-        } else {
-          // 4. Metronome Alternating (0.86x precision speed for left-right flips)
+        } else if (pattern === 3) {
+          // 4. Metronome Alternating
           const waveSpeed = baseSpeed * 0.86;
-          const count = part === 2 ? 3 : 4;
+          const count = part <= 2 ? 3 : 4;
           const stepY = 105 - diff * 16;
           const startSide = Math.random() < 0.5 ? -1 : 1;
           for (let i = 0; i < count; i++) {
             const side = i % 2 === 0 ? startSide : -startSide;
             const r = Math.random();
             const type = r < 0.42 ? "red" : (r < 0.84 ? "blue" : "bomb");
+            const shape = type === "bomb" ? bombShape : pickObjShape(allowedShapes);
             objects.push({
               type,
+              shape,
               x: ringX + side * rx * 0.78,
               baseX: ringX + side * rx * 0.78,
               y: -25 - i * stepY,
-              vy: waveSpeed,
+              vy: waveSpeed * shapeSpeedFactor(shape),
               r: type === "bomb" ? 10 : 9,
               rot: 0,
               motion: "none",
@@ -1148,6 +1383,37 @@
             });
           }
           waveCooldown = 0.55 - diff * 0.25;
+        } else {
+          // 5. Spinning Twin-Pair (Part 5+ / Story Level 5+)
+          const waveSpeed = baseSpeed * 0.8;
+          const pairType = Math.random() < 0.65 ? ["red", "blue"] : (Math.random() < 0.5 ? ["red", "bomb"] : ["blue", "bomb"]);
+          const pairId = {
+            cx: ringX,
+            cy: -45,
+            vy: waveSpeed,
+            ang: Math.random() * Math.PI * 2,
+            angSpeed: (Math.random() < 0.5 ? 1 : -1) * (1.5 + diff * 0.9),
+            rad: rx * 0.62
+          };
+          for (let i = 0; i < 2; i++) {
+            const t = pairType[i];
+            objects.push({
+              type: t,
+              shape: t === "bomb" ? bombShape : pickObjShape(allowedShapes),
+              x: pairId.cx,
+              y: pairId.cy,
+              vy: pairId.vy,
+              r: t === "bomb" ? 10 : 9,
+              rot: 0,
+              motion: "orbitPair",
+              pair: pairId,
+              pairOffset: i * Math.PI,
+              age: 0,
+              hit: false,
+              passed: false
+            });
+          }
+          waveCooldown = 0.65 - diff * 0.2;
         }
       }
 
@@ -1208,7 +1474,9 @@
           for (const o of objects) {
             if (o.y < topY) topY = o.y;
           }
-          const awaitingPartClear = waveInPart >= WAVES_PER_PART;
+          const lvlCfg = gameMode === "story" ? STORY_LEVELS[storyLevel - 1] : null;
+          const maxWaves = lvlCfg ? lvlCfg.waves : WAVES_PER_PART;
+          const awaitingPartClear = waveInPart >= maxWaves;
           const clearThreshold = part === 1 ? H * 0.22 : (part === 2 ? H * 0.14 : H * 0.08);
           const readyToCountDown = awaitingPartClear
             ? objects.length === 0
@@ -1229,7 +1497,7 @@
             o.age += dt;
             o.rot += dt * 2.5;
 
-            if (o.motion === "oscillate") {
+            if (o.motion === "oscillate" || o.motion === "sway") {
               o.y += o.vy * dt;
               o.x = o.baseX + Math.sin(o.age * o.freq + o.phase) * o.amp;
             } else if (o.motion === "orbitPair") {
@@ -1485,9 +1753,39 @@
             ctx.shadowColor = c;
             ctx.shadowBlur = 12;
             ctx.fillStyle = c;
-            ctx.beginPath();
-            ctx.arc(0, 0, o.r, 0, Math.PI * 2);
-            ctx.fill();
+            if (o.shape === "triangle") {
+              ctx.rotate(o.rot * 0.6);
+              ctx.beginPath();
+              for (let k = 0; k < 3; k++) {
+                const a = (k / 3) * Math.PI * 2 - Math.PI / 2;
+                const px = Math.cos(a) * (o.r * 1.15);
+                const py = Math.sin(a) * (o.r * 1.15);
+                if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.fill();
+            } else if (o.shape === "square") {
+              ctx.rotate(o.rot * 0.5);
+              const s = o.r * 1.65;
+              ctx.fillRect(-s / 2, -s / 2, s, s);
+            } else if (o.shape === "poly") {
+              ctx.rotate(o.rot * 0.7);
+              const pts = [0.85, 1.2, 0.75, 1.15, 0.95];
+              ctx.beginPath();
+              for (let k = 0; k < pts.length; k++) {
+                const a = (k / pts.length) * Math.PI * 2;
+                const pr = o.r * pts[k];
+                const px = Math.cos(a) * pr;
+                const py = Math.sin(a) * pr;
+                if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.fill();
+            } else {
+              ctx.beginPath();
+              ctx.arc(0, 0, o.r, 0, Math.PI * 2);
+              ctx.fill();
+            }
           } else if (o.type === "life") {
             // Green Heart half-life pickup with heartbeat pulse
             ctx.scale(pulse, pulse);
@@ -1501,6 +1799,18 @@
             ctx.bezierCurveTo(hs * 1.1, -hs * 0.95, hs * 1.3, hs * 0.05, 0, hs * 0.75);
             ctx.closePath();
             ctx.fill();
+          } else if (o.shape === "rect") {
+            // Rotating Rectangle Obstacle (must pass safely through gaps)
+            ctx.rotate(o.rot * 0.9);
+            ctx.shadowColor = "#ffffff";
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = "#050507";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2.2;
+            const rw = o.r * 2.4;
+            const rh = o.r * 0.85;
+            ctx.fillRect(-rw / 2, -rh / 2, rw, rh);
+            ctx.strokeRect(-rw / 2, -rh / 2, rw, rh);
           } else {
             // Bomb / Cross (pulsing warning ring + spinning X)
             ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
@@ -1552,7 +1862,10 @@
           ctx.fillStyle = "#fafafa";
           ctx.font = "600 13px -apple-system, sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(`PART ${part}`, ringX, H * 0.38);
+          const bannerText = gameMode === "story"
+            ? `LEVEL ${storyLevel} • ${(STORY_LEVELS[storyLevel - 1]?.name || "").toUpperCase()}`
+            : `PART ${part}`;
+          ctx.fillText(bannerText, ringX, H * 0.38);
           ctx.restore();
         }
 
