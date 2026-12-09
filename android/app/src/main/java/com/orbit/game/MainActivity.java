@@ -17,6 +17,30 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    public void onPause() {
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().evaluateJavascript(
+                "window.__onAppBackground && window.__onAppBackground();", null
+            );
+            getBridge().getWebView().onPause();
+            getBridge().getWebView().pauseTimers();
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().onResume();
+            getBridge().getWebView().resumeTimers();
+            getBridge().getWebView().evaluateJavascript(
+                "window.__onAppForeground && window.__onAppForeground();", null
+            );
+        }
+    }
+
+    @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {

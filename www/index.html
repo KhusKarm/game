@@ -2534,6 +2534,38 @@
       window.addEventListener("pointerdown", unlockMainAudio, { once: true });
       window.addEventListener("keydown", unlockMainAudio, { once: true });
       startMeditationMusic();
+
+      // Stop audio and auto-pause immediately when app goes to background or is closed
+      function handleAppBackground() {
+        if (state === "playing") pauseGame();
+        if (musicMaster && audioCtx) {
+          musicMaster.gain.setValueAtTime(0, audioCtx.currentTime);
+        }
+        if (audioCtx && audioCtx.state === "running") {
+          audioCtx.suspend().catch(() => {});
+        }
+      }
+
+      function handleAppForeground() {
+        if (settings.music && audioCtx) {
+          audioCtx.resume().then(() => {
+            if (musicMaster) {
+              musicMaster.gain.setTargetAtTime(0.28, audioCtx.currentTime, 0.15);
+            }
+          }).catch(() => {});
+        }
+      }
+
+      window.__onAppBackground = handleAppBackground;
+      window.__onAppForeground = handleAppForeground;
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) handleAppBackground();
+        else handleAppForeground();
+      });
+      window.addEventListener("pagehide", handleAppBackground);
+      window.addEventListener("blur", handleAppBackground);
+      window.addEventListener("focus", handleAppForeground);
     })();
   </script>
 </body>
