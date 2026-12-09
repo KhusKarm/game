@@ -1,0 +1,13 @@
+{
+  "appId": "com.orbit.game",
+  "appName": "Orbit",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#050507"
+  }
+}

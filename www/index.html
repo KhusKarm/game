@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Polarity Orbit</title>
+  <style>
+    :root {
+      --bg: #050507;
+      --white: #fafafa;
+      --muted: #71717a;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      color: var(--white);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #game-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 440px;
+      max-height: 840px;
+      aspect-ratio: 9 / 16;
+      background: var(--bg);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    @media (min-width: 500px) {
+      #game-shell {
+        border-radius: 28px;
+        height: 92vh;
+        width: auto;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Ultra-minimal HUD */
+    .overdrive-line {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: var(--white);
+      transition: width 0.12s ease-out;
+      z-index: 5;
+    }
+
+    .hud {
+      position: absolute;
+      top: 18px;
+      left: 22px;
+      right: 22px;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 4;
+    }
+
+    .score-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .score-value {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--white);
+    }
+
+    .combo-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .hp-pips {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pip {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--white);
+      transition: transform 0.2s, opacity 0.2s;
+    }
+
+    .pip.half {
+      background: linear-gradient(90deg, var(--white) 50%, rgba(255, 255, 255, 0.18) 50%);
+    }
+
+    .pip.lost {
+      opacity: 0.18;
+      transform: scale(0.75);
+    }
+
+    .mute-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+      transition: color 0.15s;
+    }
+
+    .mute-btn:hover {
+      color: var(--white);
+    }
+
+    /* Minimal Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 5, 7, 0.78);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--white);
+    }
+
+    .rules-minimal {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin: 18px 0 34px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .rule-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .dot.red { background: var(--red); }
+    .dot.blue { background: var(--blue); }
+
+    .cross-icon {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--white);
+      line-height: 1;
+    }
+
+    .play-btn {
+      background: var(--white);
+      color: #050507;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 44px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.12s;
+    }
+
+    .play-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hint {
+      margin-top: 22px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 32px;
+      margin: 16px 0 32px;
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stat-num {
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--white);
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-top: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-shell">
+    <div class="overdrive-line" id="overdrive-el"></div>
+    <canvas id="game"></canvas>
+
+    <div class="hud">
+      <div class="score-wrap">
+        <div class="score-value" id="score-el">0</div>
+        <div class="combo-label" id="combo-el"></div>
+      </div>
+      <div class="hud-right">
+        <div class="hp-pips" id="hp-el">
+          <div class="pip"></div>
+          <div class="pip"></div>
+          <div class="pip"></div>
+        </div>
+        <button class="mute-btn" id="mute-btn" title="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div class="overlay" id="start-overlay">
+      <h1>Orbit</h1>
+      <div class="rules-minimal">
+        <span class="rule-pill"><span class="dot red"></span>Stick</span>
+        <span class="rule-pill"><span class="dot blue"></span>Stick</span>
+        <span class="rule-pill"><span class="cross-icon">✕</span>Dodge</span>
+      </div>
+      <button class="play-btn" id="start-btn">Play</button>
+      <div class="hint">Hold Left / Right &nbsp;•&nbsp; ← / →</div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="overlay hidden" id="gameover-overlay">
+      <h1>Game Over</h1>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-num" id="final-score">0</div>
+          <div class="stat-lbl">Score</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="best-score">0</div>
+          <div class="stat-lbl">Best</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="max-combo">0x</div>
+          <div class="stat-lbl">Combo</div>
+        </div>
+      </div>
+      <button class="play-btn" id="restart-btn">Retry</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const shell = document.getElementById("game-shell");
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+
+      const scoreEl = document.getElementById("score-el");
+      const comboEl = document.getElementById("combo-el");
+      const hpEl = document.getElementById("hp-el");
+      const overdriveEl = document.getElementById("overdrive-el");
+      const muteBtn = document.getElementById("mute-btn");
+      const startOverlay = document.getElementById("start-overlay");
+      const gameoverOverlay = document.getElementById("gameover-overlay");
+      const startBtn = document.getElementById("start-btn");
+      const restartBtn = document.getElementById("restart-btn");
+      const finalScoreEl = document.getElementById("final-score");
+      const bestScoreEl = document.getElementById("best-score");
+      const maxComboEl = document.getElementById("max-combo");
+
+      // --- Web Audio Synth ---
+      let audioCtx = null;
+      let muted = false;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      function playTone(freq, duration, type = "sine", gainVal = 0.07, slideTo = null) {
+        if (muted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      muteBtn.addEventListener("click", () => {
+        muted = !muted;
+        muteBtn.textContent = muted ? "🔇" : "🔊";
+        if (musicMaster && audioCtx) {
+          musicMaster.gain.setTargetAtTime(muted ? 0 : 0.16, audioCtx.currentTime, 0.15);
+        }
+      });
+
+      // --- Designed Generative Ambient Soundtrack (changes every restart) ---
+      const MUSIC_THEMES = [
+        {
+          name: "Midnight Orbit",
+          bpm: 74,
+          bass: [130.81, 103.83, 116.54, 98.00], // C3, Ab2, Bb2, G2
+          chords: [
+            [196.00, 233.08, 311.13], // Cm7
+            [155.56, 207.65, 261.63], // Abmaj7
+            [174.61, 233.08, 293.66], // Bb
+            [146.83, 196.00, 233.08]  // Gm
+          ],
+          scale: [261.63, 311.13, 349.23, 392.00, 466.16, 523.25, 622.25] // C minor pentatonic
+        },
+        {
+          name: "Solar Drift",
+          bpm: 78,
+          bass: [146.83, 130.81, 116.54, 130.81], // D3, C3, Bb2, C3
+          chords: [
+            [220.00, 261.63, 349.23], // Dm7
+            [196.00, 261.63, 329.63], // Csus2
+            [174.61, 233.08, 293.66], // Bbmaj7
+            [196.00, 246.94, 293.66]  // G/C
+          ],
+          scale: [293.66, 349.23, 392.00, 440.00, 523.25, 587.33, 698.46] // D Dorian
+        },
+        {
+          name: "Silent Horizon",
+          bpm: 70,
+          bass: [110.00, 87.31, 98.00, 82.41], // A2, F2, G2, E2
+          chords: [
+            [164.81, 220.00, 261.63], // Am
+            [130.81, 174.61, 220.00], // Fmaj7
+            [146.83, 196.00, 246.94], // G6
+            [164.81, 196.00, 246.94]  // Em7
+          ],
+          scale: [220.00, 261.63, 293.66, 329.63, 392.00, 440.00, 523.25] // A minor pentatonic
+        },
+        {
+          name: "Astral Pulse",
+          bpm: 76,
+          bass: [174.61, 146.83, 130.81, 164.81], // F3, D3, C3, E3
+          chords: [
+            [261.63, 329.63, 440.00], // Fmaj7
+            [220.00, 293.66, 349.23], // Dm7
+            [196.00, 261.63, 329.63], // Cmaj7
+            [246.94, 329.63, 392.00]  // Em7
+          ],
+          scale: [349.23, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99] // F Lydian
+        }
+      ];
+
+      let musicThemeIndex = Math.floor(Math.random() * MUSIC_THEMES.length);
+      let musicMaster = null;
+      let musicEchoInput = null;
+      let musicTimer = null;
+      let musicStopTimeout = null;
+      let musicNodes = [];
+      let beatStep = 0;
+
+      function stopMeditationMusic() {
+        if (musicStopTimeout) {
+          clearTimeout(musicStopTimeout);
+          musicStopTimeout = null;
+        }
+        if (musicTimer) {
+          clearInterval(musicTimer);
+          musicTimer = null;
+        }
+        for (const n of musicNodes) {
+          try { n.stop(); } catch (_) {}
+          try { n.disconnect(); } catch (_) {}
+        }
+        musicNodes = [];
+      }
+
+      function playPadNote(freq, durSec, vol = 0.14) {
+        if (!audioCtx || !musicMaster) return;
+        const now = audioCtx.currentTime;
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        osc1.type = "sine";
+        osc2.type = "triangle";
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 1.002, now);
+
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(580, now);
+
+        const triGain = audioCtx.createGain();
+        triGain.gain.setValueAtTime(0.18, now);
+
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(vol, now + durSec * 0.4);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+
+        osc1.connect(lp);
+        osc2.connect(triGain);
+        triGain.connect(lp);
+        lp.connect(env);
+        env.connect(musicMaster);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + durSec + 0.05);
+        osc2.stop(now + durSec + 0.05);
+      }
+
+      function playPluckNote(freq, durSec, vol = 0.12) {
+        if (!audioCtx || !musicMaster || !musicEchoInput) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(vol, now + 0.025);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+
+        osc.connect(env);
+        env.connect(musicMaster);
+        env.connect(musicEchoInput); // send to ambient echo delay
+
+        osc.start(now);
+        osc.stop(now + durSec + 0.05);
+      }
+
+      function playSubPulse(freq, durSec, vol = 0.2) {
+        if (!audioCtx || !musicMaster) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq * 0.5, now);
+
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(vol, now + 0.04);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+
+        osc.connect(env);
+        env.connect(musicMaster);
+        osc.start(now);
+        osc.stop(now + durSec + 0.05);
+      }
+
+      function startMeditationMusic() {
+        ensureAudio();
+        if (!audioCtx) return;
+        stopMeditationMusic();
+
+        musicThemeIndex = (musicThemeIndex + 1 + Math.floor(Math.random() * (MUSIC_THEMES.length - 1))) % MUSIC_THEMES.length;
+        const theme = MUSIC_THEMES[musicThemeIndex];
+        beatStep = 0;
+
+        if (!musicMaster) {
+          musicMaster = audioCtx.createGain();
+          musicMaster.connect(audioCtx.destination);
+
+          // Ambient stereo-feel echo delay for plucks
+          const delay = audioCtx.createDelay(1.0);
+          delay.delayTime.value = 0.38;
+          const fb = audioCtx.createGain();
+          fb.gain.value = 0.34;
+          const echoLp = audioCtx.createBiquadFilter();
+          echoLp.type = "lowpass";
+          echoLp.frequency.value = 900;
+          const wet = audioCtx.createGain();
+          wet.gain.value = 0.42;
+
+          delay.connect(echoLp);
+          echoLp.connect(fb);
+          fb.connect(delay);
+          echoLp.connect(wet);
+          wet.connect(musicMaster);
+          musicEchoInput = delay;
+        }
+
+        const beginAudio = () => {
+          const now = audioCtx.currentTime;
+          musicMaster.gain.cancelScheduledValues(now);
+          musicMaster.gain.setValueAtTime(0.0001, now);
+          musicMaster.gain.linearRampToValueAtTime(muted ? 0 : 0.16, now + 1.2);
+
+          const stepMs = (60 / theme.bpm / 2) * 1000; // eighth-note grid
+          const melPattern = [0, 2, 4, 2, 5, 4, 3, 1]; // hypnotic modal arpeggio
+
+          const tickMusic = () => {
+            if (!audioCtx) return;
+            const barIdx = Math.floor(beatStep / 8) % theme.chords.length;
+            const stepInBar = beatStep % 8;
+
+            // 1. Meditative Pad Chord every new bar (8 steps)
+            if (stepInBar === 0) {
+              const chord = theme.chords[barIdx];
+              const chordDur = (stepMs * 8.5) / 1000;
+              chord.forEach((f, i) => playPadNote(f, chordDur, 0.13 - i * 0.02));
+            }
+
+            // 2. Soft Sub-Bass Pulse during gameplay
+            if (state === "playing" && (stepInBar === 0 || stepInBar === 4 || (part >= 2 && stepInBar === 6))) {
+              playSubPulse(theme.bass[barIdx], (stepMs * 2.2) / 1000, 0.22);
+            }
+
+            // 3. Delicate Echoing Melody Plucks
+            if (stepInBar % 2 === 0 || (state === "playing" && (part >= 2 && stepInBar === 5 || overdriveTimer > 0))) {
+              const noteIdx = (melPattern[(beatStep + barIdx) % melPattern.length] + barIdx) % theme.scale.length;
+              const freq = theme.scale[noteIdx] * (overdriveTimer > 0 ? 2 : 1);
+              playPluckNote(freq, (stepMs * 2.6) / 1000, overdriveTimer > 0 ? 0.11 : 0.09);
+            }
+
+            beatStep += 1;
+          };
+
+          tickMusic();
+          musicTimer = setInterval(tickMusic, stepMs);
+        };
+
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().then(() => {
+            if (!musicTimer) beginAudio();
+          }).catch(() => {});
+        } else {
+          beginAudio();
+        }
+      }
+
+      // Start music on main page immediately if allowed, or on first tap/keypress
+      let mainAudioUnlocked = false;
+      function unlockMainAudio() {
+        if (mainAudioUnlocked) return;
+        mainAudioUnlocked = true;
+        if (!musicTimer) startMeditationMusic();
+      }
+      window.addEventListener("pointerdown", unlockMainAudio, { once: true });
+      window.addEventListener("keydown", unlockMainAudio, { once: true });
+      startMeditationMusic();
+
+      // --- Sizing ---
+      let W = 0, H = 0, dpr = 1;
+      let ringX = 0, ringY = 0, ringR = 0, arcThickness = 10;
+
+      function resize() {
+        const rect = shell.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = rect.width;
+        H = rect.height;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        ringX = W / 2;
+        ringY = H * 0.76;
+        ringR = Math.min(W, H) * 0.19;
+        arcThickness = Math.max(8, ringR * 0.12);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      // --- Input State ---
+      const activePointers = new Map();
+      const keys = { left: false, right: false };
+
+      function getRotateInput() {
+        let left = keys.left;
+        let right = keys.right;
+        const rect = shell.getBoundingClientRect();
+        for (const clientX of activePointers.values()) {
+          if (clientX - rect.left < rect.width / 2) left = true;
+          else right = true;
+        }
+        if (left && !right) return -1;
+        if (right && !left) return 1;
+        return 0;
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        ensureAudio();
+        canvas.setPointerCapture(e.pointerId);
+        activePointers.set(e.pointerId, e.clientX);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, e.clientX);
+        }
+      });
+      const clearPointer = (e) => activePointers.delete(e.pointerId);
+      canvas.addEventListener("pointerup", clearPointer);
+      canvas.addEventListener("pointercancel", clearPointer);
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+        if ((e.key === " " || e.key === "Enter") && state !== "playing") {
+          ensureAudio();
+          startGame();
+        }
+      });
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+      });
+
+      // --- Background Motion (Downward + sideward parallax so the orbit feels like it's moving UP) ---
+      let bgTime = 0;
+      let bgDriftX = 0.03;
+      let bgDriftY = 0.16; // positive Y = downward BG drift => orbit appears to fly upward
+      const BG_THEMES = ["triangles", "hexagons", "diamonds", "mixed"];
+      let bgThemeIndex = Math.floor(Math.random() * BG_THEMES.length);
+
+      const bgDots = Array.from({ length: 70 }, () => {
+        const depth = Math.random(); // 0 (far) .. 1 (near)
+        return {
+          x: Math.random(),
+          y: Math.random(),
+          r: 0.6 + depth * 1.4,
+          speedScale: 0.45 + depth * 1.15,
+          a: 0.08 + depth * 0.28
+        };
+      });
+
+      const bgStreaks = Array.from({ length: 16 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        len: 18 + Math.random() * 40,
+        speedScale: 1.5 + Math.random() * 0.9,
+        a: 0.03 + Math.random() * 0.045
+      }));
+
+      const SHAPE_KINDS = ["triangle", "square", "hexagon"];
+      const bgShapes = Array.from({ length: 5 }, (_, i) => ({
+        x: 0.12 + Math.random() * 0.76,
+        y: i * 0.24,
+        r: 65 + Math.random() * 85,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() < 0.5 ? 1 : -1) * (0.08 + Math.random() * 0.12),
+        kind: SHAPE_KINDS[i % SHAPE_KINDS.length],
+        speedScale: 0.26 + Math.random() * 0.2,
+        a: 0.024 + Math.random() * 0.02
+      }));
+
+      function pickNewBgTheme() {
+        bgThemeIndex = (bgThemeIndex + 1 + Math.floor(Math.random() * (BG_THEMES.length - 1))) % BG_THEMES.length;
+        const theme = BG_THEMES[bgThemeIndex];
+        bgShapes.forEach((sh, i) => {
+          sh.x = 0.1 + Math.random() * 0.8;
+          sh.y = i * 0.24;
+          if (theme === "triangles") sh.kind = "triangle";
+          else if (theme === "hexagons") sh.kind = "hexagon";
+          else if (theme === "diamonds") sh.kind = "square";
+          else sh.kind = SHAPE_KINDS[i % SHAPE_KINDS.length];
+        });
+      }
+
+      function setBgDirectionForPart(partNum) {
+        const sideDir = partNum % 2 === 1 ? 1 : -1;
+        bgDriftX = sideDir * (0.025 + Math.min(0.055, partNum * 0.005));
+        bgDriftY = 0.16 + Math.min(0.28, (partNum - 1) * 0.03);
+      }
+
+      function updateBackground(dt) {
+        const mult = state === "playing" ? (overdriveTimer > 0 ? 2.2 : 1.0) : 0.45;
+        bgTime += dt * mult;
+        const swayX = Math.sin(bgTime * 0.35) * 0.015;
+
+        for (const d of bgDots) {
+          d.x += (bgDriftX + swayX) * d.speedScale * dt * mult;
+          d.y += bgDriftY * d.speedScale * dt * mult;
+          if (d.y < 0) { d.y += 1; d.x = Math.random(); }
+          if (d.y > 1) { d.y -= 1; d.x = Math.random(); }
+          if (d.x < 0) d.x += 1;
+          if (d.x > 1) d.x -= 1;
+        }
+
+        for (const st of bgStreaks) {
+          st.x += (bgDriftX + swayX) * 0.5 * dt * mult;
+          st.y += bgDriftY * st.speedScale * dt * mult;
+          if (st.y > 1.15) { st.y = -0.15; st.x = Math.random(); }
+          if (st.x < 0) st.x += 1;
+          if (st.x > 1) st.x -= 1;
+        }
+
+        for (const sh of bgShapes) {
+          sh.x += (bgDriftX + swayX) * sh.speedScale * dt * mult;
+          sh.y += bgDriftY * sh.speedScale * dt * mult;
+          sh.rot += sh.rotSpeed * dt * mult;
+          if (sh.y > 1.3) { sh.y = -0.3; sh.x = 0.1 + Math.random() * 0.8; }
+          if (sh.x < -0.25) sh.x += 1.5;
+          if (sh.x > 1.25) sh.x -= 1.5;
+        }
+      }
+
+      function drawPolygon(sides, radius) {
+        ctx.beginPath();
+        for (let i = 0; i < sides; i++) {
+          const a = (i / sides) * Math.PI * 2 - Math.PI / 2;
+          const px = Math.cos(a) * radius;
+          const py = Math.sin(a) * radius;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      function drawBackground() {
+        const theme = BG_THEMES[bgThemeIndex];
+        ctx.save();
+
+        // Large, ultra-faint rotating geometric shapes (never circles)
+        ctx.lineWidth = 1.2;
+        for (const sh of bgShapes) {
+          ctx.save();
+          ctx.translate(sh.x * W, sh.y * H);
+          ctx.rotate(sh.rot);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${sh.a})`;
+          const sides = sh.kind === "triangle" ? 3 : (sh.kind === "square" ? 4 : 6);
+          drawPolygon(sides, sh.r);
+          ctx.restore();
+        }
+
+        // Faint downward speed streaks (stronger on hexagons/mixed themes)
+        if (theme === "hexagons" || theme === "mixed") {
+          for (const st of bgStreaks) {
+            ctx.strokeStyle = `rgba(255, 255, 255, ${st.a})`;
+            ctx.beginPath();
+            ctx.moveTo(st.x * W, st.y * H);
+            ctx.lineTo(st.x * W, st.y * H - st.len);
+            ctx.stroke();
+          }
+        }
+
+        // Parallax starfield
+        for (const d of bgDots) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${d.a})`;
+          ctx.beginPath();
+          ctx.arc(d.x * W, d.y * H, d.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // --- Game State ---
+      const ARC_SPAN = (78 * Math.PI) / 180; // Sleeker arms = wider, fairer gaps for bombs
+      const MAX_ROT_SPEED = 5.4;
+      const TRAIL_LEN = 8;
+      const WAVES_PER_PART = 5;
+      const CROSSES_FOR_WHITE = 4; // Safely pass N crosses without hit -> White Orbit
+      const WHITE_ORBIT_DURATION = 4.5;
+      const RED = "#ef4444";
+      const BLUE = "#3b82f6";
+
+      let state = "start";
+      let angle = -Math.PI / 2;
+      let angVel = 0;
+      let score = 0;
+      let bestScore = Number(localStorage.getItem("orbit_rb_best") || 0);
+      let combo = 0;
+      let maxCombo = 0;
+      let hp = 3;
+      let invulnTimer = 0;
+      let crossStreak = 0;
+      let overdriveTimer = 0;
+      let shakeTimer = 0;
+      let waveCooldown = 0;
+      let redPulse = 0;
+      let bluePulse = 0;
+
+      let part = 1;
+      let waveInPart = 0;
+      let partBannerTimer = 0;
+      let partHits = 0;
+
+      // Circular Orbit Radius Growth (pure circle, clearly visible step per Part)
+      let ringScale = 1.0;
+      let targetScale = 1.0;
+      let isExpanding = false;
+      let activeRotDir = 0;
+
+      let objects = [];
+      let particles = [];
+      let floatingTexts = [];
+      let angleTrail = [];
+
+      const ORBIT_SCALES = [1.0, 1.18, 0.86, 1.28, 0.82];
+
+      function applyShapeForPart(partNum) {
+        targetScale = ORBIT_SCALES[(partNum - 1) % ORBIT_SCALES.length];
+      }
+
+      function updateHUD() {
+        scoreEl.textContent = Math.floor(score);
+        if (overdriveTimer > 0) {
+          comboEl.textContent = `PART ${part} • WHITE ${Math.ceil(overdriveTimer)}S`;
+          comboEl.style.color = "#fafafa";
+        } else if (combo > 1) {
+          const mult = 1 + Math.floor(combo / 5);
+          comboEl.textContent = `PART ${part} • ${combo}X (${mult}X)`;
+          comboEl.style.color = "#a1a1aa";
+        } else {
+          comboEl.textContent = `PART ${part}`;
+          comboEl.style.color = "#71717a";
+        }
+
+        const pips = hpEl.children;
+        for (let i = 0; i < pips.length; i++) {
+          const isFull = hp >= i + 1;
+          const isHalf = !isFull && hp >= i + 0.5;
+          pips[i].classList.toggle("half", isHalf);
+          pips[i].classList.toggle("lost", !isFull && !isHalf);
+        }
+
+        const barPct = overdriveTimer > 0
+          ? (overdriveTimer / WHITE_ORBIT_DURATION) * 100
+          : (crossStreak / CROSSES_FOR_WHITE) * 100;
+        overdriveEl.style.width = `${Math.max(0, Math.min(100, barPct))}%`;
+      }
+
+      function spawnBurst(x, y, color, count = 12, speed = 150) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = (0.3 + Math.random() * 0.9) * speed;
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s,
+            r: 1.5 + Math.random() * 2.5,
+            color,
+            life: 0.3 + Math.random() * 0.3,
+            maxLife: 0.6
+          });
+        }
+      }
+
+      function addFloatText(x, y, text, color = "#ffffff") {
+        floatingTexts.push({ x, y, text, color, life: 0.65, maxLife: 0.65 });
+      }
+
+      function startGame() {
+        pickNewBgTheme();
+        state = "playing";
+        angle = -Math.PI / 2;
+        angVel = 0;
+        angleTrail = [];
+        score = 0;
+        combo = 0;
+        maxCombo = 0;
+        hp = 3;
+        invulnTimer = 0;
+        crossStreak = 0;
+        overdriveTimer = 0;
+        shakeTimer = 0;
+        redPulse = 0;
+        bluePulse = 0;
+        part = 1;
+        waveInPart = 0;
+        partBannerTimer = 1.6;
+        partHits = 0;
+        ringScale = 1.0;
+        targetScale = 1.0;
+        isExpanding = false;
+        activeRotDir = 0;
+        applyShapeForPart(1);
+        setBgDirectionForPart(1);
+        waveCooldown = 1.0;
+        objects = [];
+        particles = [];
+        floatingTexts = [];
+        startOverlay.classList.add("hidden");
+        gameoverOverlay.classList.add("hidden");
+        updateHUD();
+        startMeditationMusic();
+      }
+
+      startBtn.addEventListener("click", () => {
+        ensureAudio();
+        startGame();
+      });
+      restartBtn.addEventListener("click", () => {
+        ensureAudio();
+        startGame();
+      });
+
+      function takeHit(x, y, isCross = false) {
+        if (invulnTimer > 0) return;
+        hp -= 1;
+        partHits += 1;
+        combo = 0;
+        if (isCross) crossStreak = 0;
+        invulnTimer = 1.0;
+        shakeTimer = 0.28;
+        spawnBurst(x, y, "#ffffff", 18, 200);
+        playTone(130, 0.24, "sawtooth", 0.08, 55);
+        updateHUD();
+
+        if (hp <= 0) {
+          state = "gameover";
+          if (musicMaster && audioCtx) {
+            musicMaster.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.35);
+          }
+          musicStopTimeout = setTimeout(stopMeditationMusic, 1200);
+          if (score > bestScore) {
+            bestScore = Math.floor(score);
+            localStorage.setItem("orbit_rb_best", bestScore);
+          }
+          finalScoreEl.textContent = Math.floor(score);
+          bestScoreEl.textContent = bestScore;
+          maxComboEl.textContent = `${maxCombo}x`;
+          gameoverOverlay.classList.remove("hidden");
+        }
+      }
+
+      // --- Reachability-Guaranteed, Flow-Paced Wave Generator ---
+      function spawnChoreographedWave() {
+        if (waveInPart >= WAVES_PER_PART) {
+          // Level/Part clear: pause with no balls before next Part
+          part += 1;
+          waveInPart = 0;
+          partHits = 0;
+          partBannerTimer = 1.8;
+          applyShapeForPart(part);
+          setBgDirectionForPart(part);
+          score += 50;
+          playTone(587.33, 0.22, "triangle", 0.06, 880);
+          waveCooldown = 1.8; // clean no-ball gap between Parts
+          return;
+        }
+        waveInPart += 1;
+
+        // Snappy, readable speed curve: starts at 160 px/s, plateaus around ~300 px/s
+        const diff = 1 - Math.exp(-(part - 1) * 0.22);
+        const baseSpeed = 160 + diff * 140;
+        const rx = ringR * targetScale;
+
+        // From Part 2 onward, occasionally drop a +0.5 Life orb when below max HP
+        if (part >= 2 && hp < 3 && waveInPart === 3) {
+          const theta = -Math.PI * (0.25 + Math.random() * 0.5);
+          objects.push({
+            type: "life",
+            x: ringX + Math.cos(theta) * rx * 0.9,
+            baseX: ringX,
+            y: -45,
+            vy: baseSpeed * 0.85,
+            r: 10,
+            rot: 0,
+            motion: "none",
+            age: 0,
+            hit: false,
+            passed: false
+          });
+        }
+
+        // Tension-Release Flow Curve within each 5-wave Part:
+        // Wave 1-2: Build (single-color stream or symmetric pair)
+        // Wave 3-4: Peak (alternating or bomb gate + catch)
+        // Wave 5: Release (smooth rewarding sweep)
+        let pattern = 0;
+        if (waveInPart <= 2) {
+          pattern = waveInPart === 1 ? 0 : 1;
+        } else if (waveInPart <= 4) {
+          pattern = part === 1 ? 2 : (Math.random() < 0.5 ? 2 : 3);
+        } else {
+          pattern = 0; // Release wave
+        }
+
+        if (pattern === 0) {
+          // 1. Reachability-Guaranteed Smooth Sweep (steady 1.05x flow)
+          const waveSpeed = baseSpeed * 1.05;
+          const type = Math.random() < 0.5 ? "red" : "blue";
+          const count = part === 1 ? 3 : Math.min(6, 3 + Math.floor(part / 2));
+          const stepY = 82 - diff * 16;
+          const dtBetween = stepY / waveSpeed;
+          const maxStepAng = MAX_ROT_SPEED * dtBetween * 0.5;
+          let theta = -Math.PI * (0.25 + Math.random() * 0.5);
+          const dir = theta > -Math.PI / 2 ? -1 : 1;
+
+          for (let i = 0; i < count; i++) {
+            const x = ringX + Math.cos(theta) * rx * 0.92;
+            objects.push({
+              type,
+              x,
+              baseX: x,
+              y: -25 - i * stepY,
+              vy: waveSpeed,
+              r: 9,
+              rot: 0,
+              motion: "none",
+              age: 0,
+              hit: false,
+              passed: false
+            });
+            theta += dir * Math.min(0.42, maxStepAng);
+            theta = Math.max(-Math.PI * 0.88, Math.min(-Math.PI * 0.12, theta));
+          }
+          waveCooldown = 0.55 - diff * 0.22;
+        } else if (pattern === 1) {
+          // 2. Symmetric Red/Blue Pair (0.95x balanced speed)
+          const waveSpeed = baseSpeed * 0.95;
+          const count = part === 1 ? 1 : Math.min(3, 1 + Math.floor(part / 2));
+          const redLeft = Math.random() < 0.5;
+          const stepY = 125 - diff * 18;
+          for (let i = 0; i < count; i++) {
+            const side = (i % 2 === 0 ? 1 : -1) * (redLeft ? -1 : 1);
+            const y = -25 - i * stepY;
+            objects.push({
+              type: "red",
+              x: ringX + side * rx * 0.85,
+              y,
+              vy: waveSpeed,
+              r: 9,
+              rot: 0,
+              motion: "none",
+              age: 0,
+              hit: false,
+              passed: false
+            });
+            objects.push({
+              type: "blue",
+              x: ringX - side * rx * 0.85,
+              y,
+              vy: waveSpeed,
+              r: 9,
+              rot: 0,
+              motion: "none",
+              age: 0,
+              hit: false,
+              passed: false
+            });
+          }
+          waveCooldown = 0.6 - diff * 0.22;
+        } else if (pattern === 2) {
+          // 3. Fair Cross Gate (slower 0.76x speed so you can read the swing & thread the gap)
+          const waveSpeed = baseSpeed * 0.76;
+          const count = part >= 4 ? 2 : 1;
+          for (let i = 0; i < count; i++) {
+            const isOsc = part >= 2;
+            const staticX = ringX + (Math.random() < 0.5 ? -1 : 1) * rx * 0.45;
+            objects.push({
+              type: "bomb",
+              x: isOsc ? ringX : staticX,
+              baseX: isOsc ? ringX : staticX,
+              y: -30 - i * 145,
+              vy: waveSpeed,
+              r: 10,
+              rot: 0,
+              motion: isOsc ? "oscillate" : "none",
+              amp: rx * 0.58,
+              freq: 1.3 + diff * 0.7,
+              phase: i * Math.PI,
+              age: 0,
+              hit: false,
+              passed: false
+            });
+          }
+          waveCooldown = 0.55 - diff * 0.2;
+        } else {
+          // 4. Metronome Alternating (0.86x precision speed for left-right flips)
+          const waveSpeed = baseSpeed * 0.86;
+          const count = part === 2 ? 3 : 4;
+          const stepY = 105 - diff * 16;
+          const startSide = Math.random() < 0.5 ? -1 : 1;
+          for (let i = 0; i < count; i++) {
+            const side = i % 2 === 0 ? startSide : -startSide;
+            const r = Math.random();
+            const type = r < 0.42 ? "red" : (r < 0.84 ? "blue" : "bomb");
+            objects.push({
+              type,
+              x: ringX + side * rx * 0.78,
+              baseX: ringX + side * rx * 0.78,
+              y: -25 - i * stepY,
+              vy: waveSpeed,
+              r: type === "bomb" ? 10 : 9,
+              rot: 0,
+              motion: "none",
+              age: 0,
+              hit: false,
+              passed: false
+            });
+          }
+          waveCooldown = 0.55 - diff * 0.25;
+        }
+      }
+
+      function normalizeAngleDiff(a, b) {
+        let d = a - b;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        return Math.abs(d);
+      }
+
+      // --- Main Loop ---
+      let lastTime = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        updateBackground(dt);
+
+        if (state === "playing") {
+          if (invulnTimer > 0) invulnTimer -= dt;
+          if (shakeTimer > 0) shakeTimer -= dt;
+          if (partBannerTimer > 0) partBannerTimer = Math.max(0, partBannerTimer - dt);
+          if (redPulse > 0) redPulse = Math.max(0, redPulse - dt * 4);
+          if (bluePulse > 0) bluePulse = Math.max(0, bluePulse - dt * 4);
+
+          // Smoothly increase or decrease circular orbit radius
+          const scaleDiff = targetScale - ringScale;
+          if (Math.abs(scaleDiff) > 0.002) {
+            isExpanding = true;
+            ringScale += Math.sign(scaleDiff) * Math.min(Math.abs(scaleDiff), dt * 0.25);
+          } else {
+            ringScale = targetScale;
+            isExpanding = false;
+          }
+
+          if (overdriveTimer > 0) {
+            overdriveTimer -= dt;
+            if (overdriveTimer <= 0) {
+              overdriveTimer = 0;
+              crossStreak = 0;
+            }
+          }
+
+          // Smooth rotational easing (rotation speed scales gently with Part)
+          const partDiff = 1 - Math.exp(-(part - 1) * 0.22);
+          const currentRotSpeed = MAX_ROT_SPEED + partDiff * 1.6;
+          activeRotDir = getRotateInput();
+          const targetVel = activeRotDir * currentRotSpeed;
+          angVel += (targetVel - angVel) * Math.min(1, dt * 18);
+          angle += angVel * dt;
+
+          angleTrail.push(angle);
+          if (angleTrail.length > TRAIL_LEN) angleTrail.shift();
+
+          // Continuous flow inside a Part, but wait for screen to clear when changing Parts
+          let topY = H;
+          for (const o of objects) {
+            if (o.y < topY) topY = o.y;
+          }
+          const awaitingPartClear = waveInPart >= WAVES_PER_PART;
+          const clearThreshold = part === 1 ? H * 0.22 : (part === 2 ? H * 0.14 : H * 0.08);
+          const readyToCountDown = awaitingPartClear
+            ? objects.length === 0
+            : (objects.length === 0 || topY >= clearThreshold);
+
+          if (readyToCountDown) {
+            waveCooldown -= dt;
+            if (waveCooldown <= 0) spawnChoreographedWave();
+          }
+
+          const halfArc = ARC_SPAN / 2;
+          const innerHit = ringR - arcThickness * 0.75;
+          const outerHit = ringR + arcThickness * 0.75;
+          const updatedPairs = new Set();
+
+          for (let i = objects.length - 1; i >= 0; i--) {
+            const o = objects[i];
+            o.age += dt;
+            o.rot += dt * 2.5;
+
+            if (o.motion === "oscillate") {
+              o.y += o.vy * dt;
+              o.x = o.baseX + Math.sin(o.age * o.freq + o.phase) * o.amp;
+            } else if (o.motion === "orbitPair") {
+              if (!updatedPairs.has(o.pair)) {
+                o.pair.cy += o.pair.vy * dt;
+                o.pair.ang += o.pair.angSpeed * dt;
+                updatedPairs.add(o.pair);
+              }
+              o.x = o.pair.cx + Math.cos(o.pair.ang + o.pairOffset) * o.pair.rad;
+              o.y = o.pair.cy + Math.sin(o.pair.ang + o.pairOffset) * o.pair.rad;
+            } else {
+              o.y += o.vy * dt;
+            }
+
+            const dx = (o.x - ringX) / ringScale;
+            const dy = (o.y - ringY) / ringScale;
+            const dist = Math.hypot(dx, dy);
+
+            // Bomb/Cross safely passed through the ring gap
+            if (o.type === "bomb" && !o.passed && !o.hit && o.y > ringY + ringR * 0.35) {
+              o.passed = true;
+              score += 15;
+              addFloatText(o.x, o.y - 12, "+15", "#a1a1aa");
+              playTone(720, 0.05, "sine", 0.035);
+
+              if (overdriveTimer <= 0) {
+                crossStreak += 1;
+                if (crossStreak >= CROSSES_FOR_WHITE) {
+                  crossStreak = 0;
+                  overdriveTimer = WHITE_ORBIT_DURATION;
+                  spawnBurst(ringX, ringY, "#ffffff", 22, 230);
+                  addFloatText(ringX, ringY - ringR - 14, "WHITE ORBIT", "#ffffff");
+                  playTone(523.25, 0.28, "triangle", 0.08, 1046.5);
+                }
+              }
+            }
+
+            // Ring collision
+            if (!o.hit && dist + o.r >= innerHit && dist - o.r <= outerHit) {
+              const objAngle = Math.atan2(dy, dx);
+              const hitRed = normalizeAngleDiff(objAngle, angle) <= halfArc;
+              const hitBlue = normalizeAngleDiff(objAngle, angle + Math.PI) <= halfArc;
+
+              if (hitRed || hitBlue) {
+                o.hit = true;
+
+                if (o.type === "life") {
+                  hp = Math.min(3, hp + 0.5);
+                  spawnBurst(o.x, o.y, "#22c55e", 14, 170);
+                  addFloatText(o.x, o.y - 10, "+½ LIFE", "#22c55e");
+                  playTone(660, 0.16, "triangle", 0.08, 880);
+                  objects.splice(i, 1);
+                  continue;
+                }
+
+                if (o.type === "bomb") {
+                  // Cross always hurts if it hits an arc and resets Cross streak
+                  takeHit(o.x, o.y, true);
+                  objects.splice(i, 1);
+                  continue;
+                }
+
+                const isWhite = overdriveTimer > 0;
+                const matched = isWhite || (o.type === "red" && hitRed) || (o.type === "blue" && hitBlue);
+
+                if (matched) {
+                  combo += 1;
+                  if (combo > maxCombo) maxCombo = combo;
+                  const mult = 1 + Math.floor(combo / 5);
+                  const pts = 10 * mult;
+                  score += pts;
+
+                  const fxColor = isWhite ? "#ffffff" : (o.type === "red" ? RED : BLUE);
+                  if (hitRed) redPulse = 1;
+                  if (hitBlue) bluePulse = 1;
+                  spawnBurst(o.x, o.y, fxColor, 12, 160);
+                  addFloatText(o.x, o.y - 10, `+${pts}`, fxColor);
+                  playTone((o.type === "red" ? 400 : 460) + Math.min(combo, 12) * 30, 0.1, "sine", 0.07);
+                } else {
+                  takeHit(o.x, o.y);
+                }
+
+                objects.splice(i, 1);
+                continue;
+              }
+            }
+
+            // Off-screen cleanup (missed Red/Blue breaks combo)
+            if (o.y > H + 50) {
+              if (o.type === "red" || o.type === "blue") combo = 0;
+              objects.splice(i, 1);
+            }
+          }
+
+          updateHUD();
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const f = floatingTexts[i];
+          f.y -= 36 * dt;
+          f.life -= dt;
+          if (f.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        draw();
+        requestAnimationFrame(tick);
+      }
+
+      function draw() {
+        ctx.save();
+        ctx.clearRect(0, 0, W, H);
+
+        if (shakeTimer > 0) {
+          const mag = (shakeTimer / 0.28) * 7;
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        drawBackground();
+
+        // Thin circular orbit guide + arcs (blinks when taking a hit)
+        ctx.save();
+        ctx.translate(ringX, ringY);
+
+        // Show target radius ring while expanding so growth is clearly visible
+        if (isExpanding) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+          ctx.setLineDash([4, 6]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(0, 0, ringR * targetScale, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.scale(ringScale, ringScale);
+        if (invulnTimer > 0 && Math.floor(invulnTimer * 16) % 2 === 0) {
+          ctx.globalAlpha = 0.22;
+        }
+
+        ctx.strokeStyle = invulnTimer > 0
+          ? "rgba(255, 255, 255, 0.35)"
+          : "rgba(255, 255, 255, 0.1)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const halfArc = ARC_SPAN / 2;
+        const redColor = overdriveTimer > 0 ? "#ffffff" : RED;
+        const blueColor = overdriveTimer > 0 ? "#ffffff" : BLUE;
+
+        // Motion trails
+        for (let t = 0; t < angleTrail.length; t++) {
+          const a = angleTrail[t];
+          const alpha = ((t + 1) / angleTrail.length) * (activeRotDir !== 0 ? 0.22 : 0.14);
+          ctx.save();
+          ctx.lineWidth = arcThickness * 0.7;
+          ctx.lineCap = "round";
+          ctx.strokeStyle = overdriveTimer > 0 ? `rgba(255, 255, 255, ${alpha})` : `rgba(239, 68, 68, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, ringR, a - halfArc, a + halfArc);
+          ctx.stroke();
+          ctx.strokeStyle = overdriveTimer > 0 ? `rgba(255, 255, 255, ${alpha})` : `rgba(59, 130, 246, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, ringR, a + Math.PI - halfArc, a + Math.PI + halfArc);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Red Arc
+        ctx.save();
+        ctx.strokeStyle = redColor;
+        ctx.lineWidth = arcThickness + redPulse * 4;
+        ctx.lineCap = "round";
+        ctx.shadowColor = redColor;
+        ctx.shadowBlur = overdriveTimer > 0 ? 22 : 12 + redPulse * 10 + (activeRotDir !== 0 ? 6 : 0);
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, angle - halfArc, angle + halfArc);
+        ctx.stroke();
+        ctx.restore();
+
+        // Blue Arc
+        ctx.save();
+        ctx.strokeStyle = blueColor;
+        ctx.lineWidth = arcThickness + bluePulse * 4;
+        ctx.lineCap = "round";
+        ctx.shadowColor = blueColor;
+        ctx.shadowBlur = overdriveTimer > 0 ? 22 : 12 + bluePulse * 10 + (activeRotDir !== 0 ? 6 : 0);
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, angle + Math.PI - halfArc, angle + Math.PI + halfArc);
+        ctx.stroke();
+        ctx.restore();
+
+        // Directional leading-tip flare while holding left/right
+        if (activeRotDir !== 0) {
+          const tipOffset = activeRotDir * halfArc;
+          for (const baseAng of [angle, angle + Math.PI]) {
+            const tx = Math.cos(baseAng + tipOffset) * ringR;
+            const ty = Math.sin(baseAng + tipOffset) * ringR;
+            ctx.save();
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowColor = "#ffffff";
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(tx, ty, arcThickness * 0.36, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+
+        // Incoming Objects with subtle effects
+        for (const o of objects) {
+          ctx.save();
+          ctx.translate(o.x, o.y);
+          const pulse = 1 + Math.sin(o.age * 6) * 0.12;
+
+          if (o.type === "red" || o.type === "blue") {
+            const c = o.type === "red" ? RED : BLUE;
+            // Subtle fading trail above ball
+            const grad = ctx.createLinearGradient(0, -o.r * 2.8, 0, 0);
+            grad.addColorStop(0, "rgba(0,0,0,0)");
+            grad.addColorStop(1, o.type === "red" ? "rgba(239, 68, 68, 0.32)" : "rgba(59, 130, 246, 0.32)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(-o.r * 0.6, 0);
+            ctx.lineTo(0, -o.r * 2.8);
+            ctx.lineTo(o.r * 0.6, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            // Outer breathing halo
+            ctx.strokeStyle = c;
+            ctx.globalAlpha = 0.25;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, o.r * (1.35 + Math.sin(o.age * 5) * 0.15), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            ctx.shadowColor = c;
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = c;
+            ctx.beginPath();
+            ctx.arc(0, 0, o.r, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (o.type === "life") {
+            // Green Heart half-life pickup with heartbeat pulse
+            ctx.scale(pulse, pulse);
+            ctx.shadowColor = "#22c55e";
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = "#22c55e";
+            const hs = o.r * 1.1;
+            ctx.beginPath();
+            ctx.moveTo(0, hs * 0.75);
+            ctx.bezierCurveTo(-hs * 1.3, hs * 0.05, -hs * 1.1, -hs * 0.95, 0, -hs * 0.35);
+            ctx.bezierCurveTo(hs * 1.1, -hs * 0.95, hs * 1.3, hs * 0.05, 0, hs * 0.75);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            // Bomb / Cross (pulsing warning ring + spinning X)
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(0, 0, o.r * (1.3 + Math.sin(o.age * 7) * 0.2), 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.rotate(o.rot * 0.45);
+            const s = o.r * 0.85;
+            ctx.shadowColor = "#ffffff";
+            ctx.shadowBlur = 10;
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2.6;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(-s, -s);
+            ctx.lineTo(s, s);
+            ctx.moveTo(s, -s);
+            ctx.lineTo(-s, s);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Particles
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating Texts
+        ctx.font = "600 12px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        for (const f of floatingTexts) {
+          ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+        }
+        ctx.globalAlpha = 1;
+
+        if (state === "playing" && partBannerTimer > 0) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, partBannerTimer * 1.4) * 0.85;
+          ctx.fillStyle = "#fafafa";
+          ctx.font = "600 13px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`PART ${part}`, ringX, H * 0.38);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
