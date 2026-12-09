@@ -148,7 +148,7 @@
       filter: none;
     }
 
-    .mute-btn {
+    .mute-btn, .hud-icon-btn {
       background: none;
       border: none;
       color: var(--muted);
@@ -157,6 +157,107 @@
       padding: 4px;
       line-height: 1;
       transition: color 0.15s;
+    }
+
+    .mute-btn:hover, .hud-icon-btn:hover {
+      color: var(--white);
+    }
+
+    .hud-icon-btn.hidden {
+      display: none;
+    }
+
+    /* Settings & Support Panels */
+    .settings-list {
+      width: 100%;
+      max-width: 310px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0 24px;
+      text-align: left;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+    }
+
+    .setting-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .setting-cat {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .setting-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--white);
+    }
+
+    .toggle-btn {
+      min-width: 54px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .toggle-btn.on {
+      background: var(--white);
+      color: #050507;
+      border-color: var(--white);
+    }
+
+    .support-scroll {
+      width: 100%;
+      max-width: 320px;
+      max-height: 55vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 20px;
+      text-align: left;
+      padding-right: 4px;
+    }
+
+    .support-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #a1a1aa;
+    }
+
+    .support-card strong {
+      display: block;
+      color: var(--white);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
     }
 
     .mute-btn:hover {
@@ -378,6 +479,7 @@
           <span class="pip"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
         </div>
         <button class="mute-btn" id="mute-btn" title="Toggle Sound">🔊</button>
+        <button class="hud-icon-btn hidden" id="pause-btn" title="Pause">⏸</button>
       </div>
     </div>
 
@@ -392,8 +494,77 @@
       <div class="btn-stack">
         <button class="play-btn" id="story-btn">Story Mode</button>
         <button class="secondary-btn" id="start-btn">Endless</button>
+        <button class="secondary-btn" id="menu-settings-btn">Settings</button>
       </div>
       <div class="hint">Hold Left / Right &nbsp;•&nbsp; ← / →</div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div class="overlay hidden" id="pause-overlay">
+      <h1>Paused</h1>
+      <div class="btn-stack" style="margin-top: 20px;">
+        <button class="play-btn" id="resume-btn">Resume</button>
+        <button class="secondary-btn" id="pause-settings-btn">Settings</button>
+        <button class="secondary-btn" id="pause-exit-btn">Exit</button>
+      </div>
+    </div>
+
+    <!-- Settings Overlay -->
+    <div class="overlay hidden" id="settings-overlay">
+      <h1>Settings</h1>
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="setting-meta">
+            <span class="setting-cat">Audio</span>
+            <span class="setting-title">Music</span>
+          </div>
+          <button class="toggle-btn on" id="toggle-music-btn">ON</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-meta">
+            <span class="setting-cat">Video</span>
+            <span class="setting-title">Background Effects</span>
+          </div>
+          <button class="toggle-btn on" id="toggle-bg-btn">ON</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-meta">
+            <span class="setting-cat">Controls</span>
+            <span class="setting-title">Invert Controls</span>
+          </div>
+          <button class="toggle-btn" id="toggle-invert-btn">OFF</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-meta">
+            <span class="setting-cat">Support</span>
+            <span class="setting-title">Help, FAQs &amp; Contact</span>
+          </div>
+          <button class="toggle-btn" id="open-support-btn">Open</button>
+        </div>
+      </div>
+      <button class="play-btn" id="settings-back-btn">Done</button>
+    </div>
+
+    <!-- Support / Help / FAQs Overlay -->
+    <div class="overlay hidden" id="support-overlay">
+      <h1>Support</h1>
+      <div class="support-scroll">
+        <div class="support-card">
+          <strong>Gameplay Instructions</strong>
+          Hold Left or Right side of the screen (or ← / → keys) to rotate your orbit. Stick Red shapes to the Red arc and Blue shapes to the Blue arc. Dodge Crosses (✕) and Rotating Rectangles through the open gaps. Catch Green Hearts for +½ Life. Pass 4 Crosses in a row to activate White Orbit!
+        </div>
+        <div class="support-card">
+          <strong>FAQs &amp; Troubleshooting</strong>
+          • <em>No sound?</em> Check Settings → Music is ON and your device volume is up.<br />
+          • <em>Lag on older phones?</em> Turn OFF Background Effects in Settings for smoother performance.<br />
+          • <em>Progress lost?</em> Story levels and high scores are saved locally on your device.
+        </div>
+        <div class="support-card">
+          <strong>Contact Support</strong>
+          Need help or want to report a bug? Email us at <span style="color:#fafafa">support@orbitgame.app</span>
+        </div>
+      </div>
+      <button class="secondary-btn" id="support-back-btn">Back</button>
     </div>
 
     <!-- Story Level Select Overlay -->
@@ -457,6 +628,7 @@
       const hpEl = document.getElementById("hp-el");
       const overdriveEl = document.getElementById("overdrive-el");
       const muteBtn = document.getElementById("mute-btn");
+      const pauseBtn = document.getElementById("pause-btn");
       const startOverlay = document.getElementById("start-overlay");
       const levelsOverlay = document.getElementById("levels-overlay");
       const levelsGrid = document.getElementById("levels-grid");
@@ -467,6 +639,19 @@
       const clearComboEl = document.getElementById("clear-combo");
       const nextLevelBtn = document.getElementById("next-level-btn");
       const clearLevelsBtn = document.getElementById("clear-levels-btn");
+      const pauseOverlay = document.getElementById("pause-overlay");
+      const resumeBtn = document.getElementById("resume-btn");
+      const pauseSettingsBtn = document.getElementById("pause-settings-btn");
+      const pauseExitBtn = document.getElementById("pause-exit-btn");
+      const menuSettingsBtn = document.getElementById("menu-settings-btn");
+      const settingsOverlay = document.getElementById("settings-overlay");
+      const toggleMusicBtn = document.getElementById("toggle-music-btn");
+      const toggleBgBtn = document.getElementById("toggle-bg-btn");
+      const toggleInvertBtn = document.getElementById("toggle-invert-btn");
+      const openSupportBtn = document.getElementById("open-support-btn");
+      const settingsBackBtn = document.getElementById("settings-back-btn");
+      const supportOverlay = document.getElementById("support-overlay");
+      const supportBackBtn = document.getElementById("support-back-btn");
       const gameoverOverlay = document.getElementById("gameover-overlay");
       const storyBtn = document.getElementById("story-btn");
       const startBtn = document.getElementById("start-btn");
@@ -506,12 +691,103 @@
         osc.stop(now + duration);
       }
 
-      muteBtn.addEventListener("click", () => {
-        muted = !muted;
-        muteBtn.textContent = muted ? "🔇" : "🔊";
-        if (musicMaster && audioCtx) {
-          musicMaster.gain.setTargetAtTime(muted ? 0 : 0.28, audioCtx.currentTime, 0.15);
+      // --- Persistent Settings ---
+      const DEFAULT_SETTINGS = { music: true, bgEffects: true, invertControls: false };
+      let settings = { ...DEFAULT_SETTINGS };
+      try {
+        const saved = JSON.parse(localStorage.getItem("orbit_settings") || "null");
+        if (saved && typeof saved === "object") {
+          settings = { ...DEFAULT_SETTINGS, ...saved };
         }
+      } catch (_) {}
+
+      let settingsReturnTo = "start"; // "start" | "pause"
+
+      function saveSettings() {
+        try {
+          localStorage.setItem("orbit_settings", JSON.stringify(settings));
+        } catch (_) {}
+      }
+
+      function syncSettingsUI() {
+        toggleMusicBtn.textContent = settings.music ? "ON" : "OFF";
+        toggleMusicBtn.classList.toggle("on", settings.music);
+
+        toggleBgBtn.textContent = settings.bgEffects ? "ON" : "OFF";
+        toggleBgBtn.classList.toggle("on", settings.bgEffects);
+
+        toggleInvertBtn.textContent = settings.invertControls ? "ON" : "OFF";
+        toggleInvertBtn.classList.toggle("on", settings.invertControls);
+
+        muted = !settings.music;
+        muteBtn.textContent = muted ? "🔇" : "🔊";
+      }
+
+      function applyMusicSettingInstant() {
+        muted = !settings.music;
+        muteBtn.textContent = muted ? "🔇" : "🔊";
+        if (!settings.music) {
+          if (musicMaster && audioCtx) {
+            musicMaster.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+          }
+          stopMeditationMusic();
+        } else {
+          startMeditationMusic();
+        }
+      }
+
+      syncSettingsUI();
+
+      muteBtn.addEventListener("click", () => {
+        settings.music = !settings.music;
+        saveSettings();
+        syncSettingsUI();
+        applyMusicSettingInstant();
+      });
+
+      toggleMusicBtn.addEventListener("click", () => {
+        ensureAudio();
+        settings.music = !settings.music;
+        saveSettings();
+        syncSettingsUI();
+        applyMusicSettingInstant();
+      });
+
+      toggleBgBtn.addEventListener("click", () => {
+        settings.bgEffects = !settings.bgEffects;
+        saveSettings();
+        syncSettingsUI();
+      });
+
+      toggleInvertBtn.addEventListener("click", () => {
+        settings.invertControls = !settings.invertControls;
+        saveSettings();
+        syncSettingsUI();
+      });
+
+      function openSettings(from) {
+        settingsReturnTo = from;
+        syncSettingsUI();
+        if (from === "pause") pauseOverlay.classList.add("hidden");
+        else startOverlay.classList.add("hidden");
+        settingsOverlay.classList.remove("hidden");
+      }
+
+      menuSettingsBtn.addEventListener("click", () => openSettings("start"));
+      pauseSettingsBtn.addEventListener("click", () => openSettings("pause"));
+      settingsBackBtn.addEventListener("click", () => {
+        settingsOverlay.classList.add("hidden");
+        if (settingsReturnTo === "pause") pauseOverlay.classList.remove("hidden");
+        else startOverlay.classList.remove("hidden");
+      });
+
+      openSupportBtn.addEventListener("click", () => {
+        settingsOverlay.classList.add("hidden");
+        supportOverlay.classList.remove("hidden");
+      });
+      supportBackBtn.addEventListener("click", () => {
+        supportOverlay.classList.add("hidden");
+        settingsOverlay.classList.remove("hidden");
       });
 
       // --- Designed Generative Ambient Soundtrack (changes every restart) ---
@@ -663,6 +939,7 @@
       }
 
       function startMeditationMusic() {
+        if (!settings.music) return;
         try {
           ensureAudio();
           if (!audioCtx) return;
@@ -778,9 +1055,10 @@
           if (clientX - rect.left < rect.width / 2) left = true;
           else right = true;
         }
-        if (left && !right) return -1;
-        if (right && !left) return 1;
-        return 0;
+        let dir = 0;
+        if (left && !right) dir = -1;
+        else if (right && !left) dir = 1;
+        return settings.invertControls ? -dir : dir;
       }
 
       canvas.addEventListener("pointerdown", (e) => {
@@ -800,9 +1078,13 @@
       window.addEventListener("keydown", (e) => {
         if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
         if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
-        if ((e.key === " " || e.key === "Enter") && state !== "playing") {
+        if ((e.key === "Escape" || e.key === "p" || e.key === "P")) {
+          if (state === "playing") pauseGame();
+          else if (state === "paused" && !pauseOverlay.classList.contains("hidden")) resumeGame();
+        }
+        if ((e.key === " " || e.key === "Enter") && state === "start" && !startOverlay.classList.contains("hidden")) {
           ensureAudio();
-          startGame();
+          startGame("endless");
         }
       });
       window.addEventListener("keyup", (e) => {
@@ -868,6 +1150,7 @@
       }
 
       function updateBackground(dt) {
+        if (!settings.bgEffects) return;
         const mult = state === "playing" ? (overdriveTimer > 0 ? 2.2 : 1.0) : 0.45;
         bgTime += dt * mult;
         const swayX = Math.sin(bgTime * 0.35) * 0.015;
@@ -913,6 +1196,7 @@
       }
 
       function drawBackground() {
+        if (!settings.bgEffects) return;
         const theme = BG_THEMES[bgThemeIndex];
         ctx.save();
 
@@ -1117,10 +1401,55 @@
         startOverlay.classList.add("hidden");
         levelsOverlay.classList.add("hidden");
         levelclearOverlay.classList.add("hidden");
+        pauseOverlay.classList.add("hidden");
+        settingsOverlay.classList.add("hidden");
+        supportOverlay.classList.add("hidden");
         gameoverOverlay.classList.add("hidden");
+        pauseBtn.classList.remove("hidden");
         updateHUD();
         startMeditationMusic();
       }
+
+      function pauseGame() {
+        if (state !== "playing") return;
+        state = "paused";
+        activePointers.clear();
+        keys.left = false;
+        keys.right = false;
+        pauseOverlay.classList.remove("hidden");
+      }
+
+      function resumeGame() {
+        if (state !== "paused") return;
+        state = "playing";
+        pauseOverlay.classList.add("hidden");
+        settingsOverlay.classList.add("hidden");
+        supportOverlay.classList.add("hidden");
+      }
+
+      function exitToMenu() {
+        state = "start";
+        objects = [];
+        particles = [];
+        floatingTexts = [];
+        activePointers.clear();
+        keys.left = false;
+        keys.right = false;
+        pauseBtn.classList.add("hidden");
+        pauseOverlay.classList.add("hidden");
+        settingsOverlay.classList.add("hidden");
+        supportOverlay.classList.add("hidden");
+        gameoverOverlay.classList.add("hidden");
+        levelclearOverlay.classList.add("hidden");
+        startOverlay.classList.remove("hidden");
+      }
+
+      pauseBtn.addEventListener("click", () => {
+        if (state === "playing") pauseGame();
+        else if (state === "paused") resumeGame();
+      });
+      resumeBtn.addEventListener("click", resumeGame);
+      pauseExitBtn.addEventListener("click", exitToMenu);
 
       storyBtn.addEventListener("click", () => {
         ensureAudio();
@@ -1140,10 +1469,7 @@
         ensureAudio();
         startGame(gameMode, storyLevel);
       });
-      gameoverMenuBtn.addEventListener("click", () => {
-        gameoverOverlay.classList.add("hidden");
-        startOverlay.classList.remove("hidden");
-      });
+      gameoverMenuBtn.addEventListener("click", exitToMenu);
       nextLevelBtn.addEventListener("click", () => {
         ensureAudio();
         if (storyLevel < STORY_LEVELS.length) {
@@ -1183,6 +1509,7 @@
           finalScoreEl.textContent = Math.floor(score);
           bestScoreEl.textContent = bestScore;
           maxComboEl.textContent = `${maxCombo}x`;
+          pauseBtn.classList.add("hidden");
           gameoverOverlay.classList.remove("hidden");
         }
       }
@@ -1216,6 +1543,7 @@
             clearComboEl.textContent = `${maxCombo}x`;
             nextLevelBtn.textContent = storyLevel < STORY_LEVELS.length ? "Next Level" : "Play Endless";
             playTone(587.33, 0.28, "triangle", 0.08, 1046.5);
+            pauseBtn.classList.add("hidden");
             levelclearOverlay.classList.remove("hidden");
             return;
           }
