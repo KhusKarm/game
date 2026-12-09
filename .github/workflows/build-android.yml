@@ -67,11 +67,21 @@ jobs:
         working-directory: android
         run: ./gradlew bundleRelease
 
+      - name: Build Release APK (for Indus Appstore)
+        working-directory: android
+        run: ./gradlew assembleRelease
+
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: orbit-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload Release APK (Indus Appstore)
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbit-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
 
       - name: Upload Play Store AAB
         uses: actions/upload-artifact@v4

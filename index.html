@@ -663,7 +663,8 @@
         </div>
       </div>
       <div class="btn-stack">
-        <button class="play-btn" id="restart-btn">Retry</button>
+        <button class="play-btn" id="revive-btn">Continue (+1 Life)</button>
+        <button class="secondary-btn" id="restart-btn">Retry</button>
         <button class="secondary-btn" id="gameover-menu-btn">Menu</button>
       </div>
     </div>
@@ -709,6 +710,7 @@
       const supportOverlay = document.getElementById("support-overlay");
       const supportBackBtn = document.getElementById("support-back-btn");
       const gameoverOverlay = document.getElementById("gameover-overlay");
+      const reviveBtn = document.getElementById("revive-btn");
       const storyBtn = document.getElementById("story-btn");
       const startBtn = document.getElementById("start-btn");
       const restartBtn = document.getElementById("restart-btn");
@@ -1357,6 +1359,62 @@
       let targetScale = 1.0;
       let isExpanding = false;
       let activeRotDir = 0;
+      let revivedThisRun = false;
+
+      // --- AdMob Rewarded Ad Integration (Indus Appstore Monetization) ---
+      // Replace with your real AdMob Rewarded Ad Unit ID before publishing
+      const ADMOB_REWARDED_ID = "ca-app-pub-3940256099942544/5224354917";
+      let admobReady = false;
+
+      async function initAdMob() {
+        try {
+          const AdMob = window.Capacitor?.Plugins?.AdMob;
+          if (!AdMob) return;
+          await AdMob.initialize({ initializeForTesting: false });
+          admobReady = true;
+        } catch (_) {}
+      }
+      initAdMob();
+
+      async function showRewardedContinue() {
+        const AdMob = window.Capacitor?.Plugins?.AdMob;
+        if (!AdMob || !admobReady) {
+          // Browser preview fallback: grant revive directly for testing
+          grantRevive();
+          return;
+        }
+        reviveBtn.disabled = true;
+        reviveBtn.textContent = "Loading Ad...";
+        try {
+          await AdMob.prepareRewardVideoAd({ adId: ADMOB_REWARDED_ID });
+          const reward = await AdMob.showRewardVideoAd();
+          if (reward) {
+            grantRevive();
+          }
+        } catch (_) {
+          // If ad failed to load, let user retry or restart normally
+          reviveBtn.textContent = "Ad Unavailable";
+        } finally {
+          reviveBtn.disabled = false;
+        }
+      }
+
+      function grantRevive() {
+        revivedThisRun = true;
+        hp = 1;
+        invulnTimer = 2.0;
+        objects = [];
+        state = "playing";
+        gameoverOverlay.classList.add("hidden");
+        pauseBtn.classList.remove("hidden");
+        updateHUD();
+        startMeditationMusic();
+      }
+
+      reviveBtn.addEventListener("click", () => {
+        ensureAudio();
+        showRewardedContinue();
+      });
 
       let objects = [];
       let particles = [];
@@ -1492,6 +1550,7 @@
         targetScale = 1.0;
         isExpanding = false;
         activeRotDir = 0;
+        revivedThisRun = false;
         applyShapeForPart(part);
         setBgDirectionForPart(part);
         waveCooldown = 1.0;
@@ -1689,6 +1748,8 @@
           finalScoreEl.textContent = Math.floor(score);
           bestScoreEl.textContent = bestScore;
           maxComboEl.textContent = `${maxCombo}x`;
+          reviveBtn.textContent = "Continue (+1 Life)";
+          reviveBtn.style.display = revivedThisRun ? "none" : "block";
           pauseBtn.classList.add("hidden");
           gameoverOverlay.classList.remove("hidden");
         }
