@@ -36,9 +36,9 @@ jobs:
 
       - name: Sync web assets to Android
         run: |
-          mkdir -p www
+          mkdir -p www android/app/src/main/assets/public
           cp index.html www/index.html
-          npx cap copy android
+          cp index.html android/app/src/main/assets/public/index.html
 
       - name: Decode Upload Keystore (if configured)
         env:
