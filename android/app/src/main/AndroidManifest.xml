@@ -39,7 +39,7 @@
         <!-- Replace with your real AdMob App ID before publishing to Indus Appstore -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-4277402889334233~6602622583" />
     </application>
 
     <!-- Permissions -->
