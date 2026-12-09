@@ -33,7 +33,7 @@ jobs:
 
       - name: Install npm dependencies & sync Capacitor
         run: |
-          npm ci
+          npm install
           mkdir -p www
           cp index.html www/index.html
           npx cap sync android
