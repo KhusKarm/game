@@ -279,6 +279,27 @@
       z-index: 10;
     }
 
+    #start-overlay {
+      background: rgba(5, 5, 7, 0.45);
+      backdrop-filter: blur(3px);
+    }
+
+    .graphic-guide {
+      margin: 14px 0 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sublevels-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 280px;
+      margin: 18px 0 24px;
+    }
+
     .overlay.hidden {
       display: none;
     }
@@ -483,20 +504,40 @@
       </div>
     </div>
 
-    <!-- Start Overlay -->
+    <!-- Start Overlay (pure graphics explanation + live rotating orbit behind) -->
     <div class="overlay" id="start-overlay">
       <h1>Orbit</h1>
-      <div class="rules-minimal">
-        <span class="rule-pill"><span class="dot red"></span>Stick</span>
-        <span class="rule-pill"><span class="dot blue"></span>Stick</span>
-        <span class="rule-pill"><span class="cross-icon">✕</span>Dodge</span>
+      <div class="graphic-guide">
+        <svg width="210" height="58" viewBox="0 0 210 58" fill="none">
+          <!-- Red dot -> Red arc -->
+          <circle cx="28" cy="14" r="6" fill="#ef4444"/>
+          <path d="M28 24 V33 M24 29 L28 34 L32 29" stroke="#71717a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14 44 A18 18 0 0 0 42 44" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+
+          <!-- Cross -> Gap -->
+          <path d="M99 10 L111 22 M111 10 L99 22" stroke="#fafafa" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M105 26 V36 M101 32 L105 37 L109 32" stroke="#71717a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M87 44 A18 18 0 0 0 94 49" stroke="#52525b" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M116 49 A18 18 0 0 0 123 44" stroke="#52525b" stroke-width="3.5" stroke-linecap="round"/>
+
+          <!-- Blue dot -> Blue arc -->
+          <circle cx="182" cy="14" r="6" fill="#3b82f6"/>
+          <path d="M182 24 V33 M178 29 L182 34 L186 29" stroke="#71717a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M168 44 A18 18 0 0 0 196 44" stroke="#3b82f6" stroke-width="4.5" stroke-linecap="round"/>
+        </svg>
       </div>
       <div class="btn-stack">
         <button class="play-btn" id="story-btn">Story Mode</button>
         <button class="secondary-btn" id="start-btn">Endless</button>
         <button class="secondary-btn" id="menu-settings-btn">Settings</button>
       </div>
-      <div class="hint">Hold Left / Right &nbsp;•&nbsp; ← / →</div>
+    </div>
+
+    <!-- Story Sub-Levels (I - VI) Overlay -->
+    <div class="overlay hidden" id="sublevels-overlay">
+      <h1 id="chapter-title">Awakening</h1>
+      <div class="sublevels-grid" id="sublevels-grid"></div>
+      <button class="secondary-btn" id="sublevels-back-btn">Back</button>
     </div>
 
     <!-- Pause Overlay -->
@@ -633,6 +674,10 @@
       const levelsOverlay = document.getElementById("levels-overlay");
       const levelsGrid = document.getElementById("levels-grid");
       const levelsBackBtn = document.getElementById("levels-back-btn");
+      const sublevelsOverlay = document.getElementById("sublevels-overlay");
+      const chapterTitleEl = document.getElementById("chapter-title");
+      const sublevelsGrid = document.getElementById("sublevels-grid");
+      const sublevelsBackBtn = document.getElementById("sublevels-back-btn");
       const levelclearOverlay = document.getElementById("levelclear-overlay");
       const clearTitleEl = document.getElementById("clear-title");
       const clearScoreEl = document.getElementById("clear-score");
@@ -1276,9 +1321,24 @@
         { id: 7, name: "Eclipse", waves: 8, speed: 234, orbitScale: 0.84, shapes: ["square", "poly"], bombShape: "rect", patterns: [1, 2, 3, 4] },
         { id: 8, name: "Ascension", waves: 9, speed: 248, orbitScale: 1.24, shapes: ["circle", "triangle", "square", "poly"], bombShape: "rect", patterns: [0, 1, 2, 3, 4] }
       ];
+      const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
+      const SUBS_PER_CHAPTER = 6;
+      const TOTAL_STORY_STAGES = STORY_LEVELS.length * SUBS_PER_CHAPTER; // 48
+
       let gameMode = "endless"; // "story" | "endless"
-      let storyLevel = 1;
-      let storyUnlocked = Number(localStorage.getItem("orbit_story_unlocked") || 1);
+      let storyStage = 1; // 1..48 (chapter 1..8, mini-level I..VI)
+      let selectedChapter = 1;
+      let storyUnlocked = Number(
+        localStorage.getItem("orbit_story_stage") ||
+        ((Number(localStorage.getItem("orbit_story_unlocked") || 1) - 1) * SUBS_PER_CHAPTER + 1)
+      );
+
+      function getChapterAndSub(stageNum) {
+        const clamped = Math.max(1, Math.min(TOTAL_STORY_STAGES, stageNum));
+        const chapter = Math.ceil(clamped / SUBS_PER_CHAPTER);
+        const sub = ((clamped - 1) % SUBS_PER_CHAPTER) + 1;
+        return { chapter, sub, roman: ROMAN[sub - 1] };
+      }
 
       // Circular Orbit Radius Growth (pure circle, clearly visible step per Part)
       let ringScale = 1.0;
@@ -1295,7 +1355,8 @@
 
       function applyShapeForPart(partNum) {
         if (gameMode === "story") {
-          const lvl = STORY_LEVELS[storyLevel - 1] || STORY_LEVELS[0];
+          const { chapter } = getChapterAndSub(storyStage);
+          const lvl = STORY_LEVELS[chapter - 1] || STORY_LEVELS[0];
           targetScale = lvl.orbitScale;
         } else {
           targetScale = ORBIT_SCALES[(partNum - 1) % ORBIT_SCALES.length];
@@ -1304,22 +1365,48 @@
 
       function renderLevelsGrid() {
         levelsGrid.innerHTML = "";
+        const unlockedChapter = getChapterAndSub(storyUnlocked).chapter;
         STORY_LEVELS.forEach((lvl) => {
+          const chapterStart = (lvl.id - 1) * SUBS_PER_CHAPTER + 1;
+          const completedInChapter = Math.max(0, Math.min(SUBS_PER_CHAPTER, storyUnlocked - chapterStart + (storyUnlocked > chapterStart + SUBS_PER_CHAPTER - 1 ? 1 : 0)));
+          const isLocked = lvl.id > unlockedChapter;
           const btn = document.createElement("button");
-          btn.className = "lvl-card" + (lvl.id === storyUnlocked ? " current" : "");
-          btn.disabled = lvl.id > storyUnlocked;
-          btn.innerHTML = `<span class="lvl-num">${lvl.id > storyUnlocked ? "🔒 " : ""}${lvl.id}</span><span class="lvl-name">${lvl.name}</span>`;
+          btn.className = "lvl-card" + (lvl.id === unlockedChapter ? " current" : "");
+          btn.disabled = isLocked;
+          btn.innerHTML = `<span class="lvl-num">${isLocked ? "🔒 " : ""}${lvl.name}</span><span class="lvl-name">${isLocked ? "Locked" : `${completedInChapter}/6`}</span>`;
           btn.addEventListener("click", () => {
-            ensureAudio();
-            startGame("story", lvl.id);
+            selectedChapter = lvl.id;
+            renderSublevelsGrid(lvl.id);
+            levelsOverlay.classList.add("hidden");
+            sublevelsOverlay.classList.remove("hidden");
           });
           levelsGrid.appendChild(btn);
         });
       }
 
+      function renderSublevelsGrid(chapterId) {
+        const lvl = STORY_LEVELS[chapterId - 1] || STORY_LEVELS[0];
+        chapterTitleEl.textContent = lvl.name;
+        sublevelsGrid.innerHTML = "";
+        for (let sub = 1; sub <= SUBS_PER_CHAPTER; sub++) {
+          const stageNum = (chapterId - 1) * SUBS_PER_CHAPTER + sub;
+          const isLocked = stageNum > storyUnlocked;
+          const btn = document.createElement("button");
+          btn.className = "lvl-card" + (stageNum === storyUnlocked ? " current" : "");
+          btn.disabled = isLocked;
+          btn.innerHTML = `<span class="lvl-num">${isLocked ? "🔒" : ROMAN[sub - 1]}</span>`;
+          btn.addEventListener("click", () => {
+            ensureAudio();
+            startGame("story", stageNum);
+          });
+          sublevelsGrid.appendChild(btn);
+        }
+      }
+
       function updateHUD() {
         scoreEl.textContent = Math.floor(score);
-        const prefix = gameMode === "story" ? `LVL ${storyLevel}` : `PART ${part}`;
+        const stInfo = gameMode === "story" ? getChapterAndSub(storyStage) : null;
+        const prefix = gameMode === "story" ? `${STORY_LEVELS[stInfo.chapter - 1].name.toUpperCase()} ${stInfo.roman}` : `PART ${part}`;
         if (overdriveTimer > 0) {
           comboEl.textContent = `${prefix} • WHITE ${Math.ceil(overdriveTimer)}S`;
           comboEl.style.color = "#fafafa";
@@ -1366,10 +1453,11 @@
         floatingTexts.push({ x, y, text, color, life: 0.65, maxLife: 0.65 });
       }
 
-      function startGame(mode = "endless", levelNum = storyUnlocked) {
+      function startGame(mode = "endless", stageNum = storyUnlocked) {
         pickNewBgTheme();
         gameMode = mode;
-        storyLevel = Math.max(1, Math.min(STORY_LEVELS.length, levelNum));
+        storyStage = Math.max(1, Math.min(TOTAL_STORY_STAGES, stageNum));
+        const stInfo = getChapterAndSub(storyStage);
         state = "playing";
         angle = -Math.PI / 2;
         angVel = 0;
@@ -1384,7 +1472,7 @@
         shakeTimer = 0;
         redPulse = 0;
         bluePulse = 0;
-        part = gameMode === "story" ? storyLevel : 1;
+        part = gameMode === "story" ? stInfo.chapter : 1;
         waveInPart = 0;
         partBannerTimer = 1.6;
         partHits = 0;
@@ -1400,8 +1488,10 @@
         floatingTexts = [];
         startOverlay.classList.add("hidden");
         levelsOverlay.classList.add("hidden");
+        sublevelsOverlay.classList.add("hidden");
         levelclearOverlay.classList.add("hidden");
         pauseOverlay.classList.add("hidden");
+        sublevelsOverlay.classList.add("hidden");
         settingsOverlay.classList.add("hidden");
         supportOverlay.classList.add("hidden");
         gameoverOverlay.classList.add("hidden");
@@ -1423,6 +1513,7 @@
         if (state !== "paused") return;
         state = "playing";
         pauseOverlay.classList.add("hidden");
+        sublevelsOverlay.classList.add("hidden");
         settingsOverlay.classList.add("hidden");
         supportOverlay.classList.add("hidden");
       }
@@ -1437,6 +1528,7 @@
         keys.right = false;
         pauseBtn.classList.add("hidden");
         pauseOverlay.classList.add("hidden");
+        sublevelsOverlay.classList.add("hidden");
         settingsOverlay.classList.add("hidden");
         supportOverlay.classList.add("hidden");
         gameoverOverlay.classList.add("hidden");
@@ -1461,27 +1553,33 @@
         levelsOverlay.classList.add("hidden");
         startOverlay.classList.remove("hidden");
       });
+      sublevelsBackBtn.addEventListener("click", () => {
+        renderLevelsGrid();
+        sublevelsOverlay.classList.add("hidden");
+        levelsOverlay.classList.remove("hidden");
+      });
       startBtn.addEventListener("click", () => {
         ensureAudio();
         startGame("endless");
       });
       restartBtn.addEventListener("click", () => {
         ensureAudio();
-        startGame(gameMode, storyLevel);
+        startGame(gameMode, storyStage);
       });
       gameoverMenuBtn.addEventListener("click", exitToMenu);
       nextLevelBtn.addEventListener("click", () => {
         ensureAudio();
-        if (storyLevel < STORY_LEVELS.length) {
-          startGame("story", storyLevel + 1);
+        if (storyStage < TOTAL_STORY_STAGES) {
+          startGame("story", storyStage + 1);
         } else {
           startGame("endless");
         }
       });
       clearLevelsBtn.addEventListener("click", () => {
-        renderLevelsGrid();
+        const { chapter } = getChapterAndSub(storyStage);
+        renderSublevelsGrid(chapter);
         levelclearOverlay.classList.add("hidden");
-        levelsOverlay.classList.remove("hidden");
+        sublevelsOverlay.classList.remove("hidden");
       });
 
       function takeHit(x, y, isCross = false) {
@@ -1527,21 +1625,24 @@
       }
 
       function spawnChoreographedWave() {
-        const lvlCfg = gameMode === "story" ? STORY_LEVELS[storyLevel - 1] : null;
-        const maxWaves = lvlCfg ? lvlCfg.waves : WAVES_PER_PART;
+        const stInfo = gameMode === "story" ? getChapterAndSub(storyStage) : null;
+        const lvlCfg = stInfo ? STORY_LEVELS[stInfo.chapter - 1] : null;
+        const maxWaves = lvlCfg ? (lvlCfg.waves + Math.floor((stInfo.sub - 1) / 2)) : WAVES_PER_PART;
 
         if (waveInPart >= maxWaves) {
           if (gameMode === "story") {
-            // Story Level Complete! Unlock next level & save progress
+            // Story Mini-Level Complete! Unlock next stage & save progress
             state = "levelclear";
-            if (storyLevel >= storyUnlocked && storyLevel < STORY_LEVELS.length) {
-              storyUnlocked = storyLevel + 1;
-              localStorage.setItem("orbit_story_unlocked", storyUnlocked);
+            if (storyStage >= storyUnlocked && storyStage < TOTAL_STORY_STAGES) {
+              storyUnlocked = storyStage + 1;
+              localStorage.setItem("orbit_story_stage", storyUnlocked);
             }
-            clearTitleEl.textContent = storyLevel < STORY_LEVELS.length ? `Level ${storyLevel} Clear` : "Story Complete";
+            clearTitleEl.textContent = storyStage < TOTAL_STORY_STAGES
+              ? `${lvlCfg.name} ${stInfo.roman} Clear`
+              : "Story Complete";
             clearScoreEl.textContent = Math.floor(score);
             clearComboEl.textContent = `${maxCombo}x`;
-            nextLevelBtn.textContent = storyLevel < STORY_LEVELS.length ? "Next Level" : "Play Endless";
+            nextLevelBtn.textContent = storyStage < TOTAL_STORY_STAGES ? "Next Level" : "Play Endless";
             playTone(587.33, 0.28, "triangle", 0.08, 1046.5);
             pauseBtn.classList.add("hidden");
             levelclearOverlay.classList.remove("hidden");
@@ -1563,7 +1664,8 @@
         waveInPart += 1;
 
         const diff = 1 - Math.exp(-(part - 1) * 0.22);
-        const baseSpeed = lvlCfg ? lvlCfg.speed : (160 + diff * 140);
+        const subBoost = stInfo ? (stInfo.sub - 1) * 6 : 0;
+        const baseSpeed = lvlCfg ? (lvlCfg.speed + subBoost) : (160 + diff * 140);
         const rx = ringR * targetScale;
 
         const allowedShapes = lvlCfg
@@ -1782,6 +1884,11 @@
 
         updateBackground(dt);
 
+        if (state === "start") {
+          // Gently rotate the live orbit graphic on the main screen
+          angle += dt * 0.7;
+        }
+
         if (state === "playing") {
           if (invulnTimer > 0) invulnTimer -= dt;
           if (shakeTimer > 0) shakeTimer -= dt;
@@ -1823,8 +1930,9 @@
           for (const o of objects) {
             if (o.y < topY) topY = o.y;
           }
-          const lvlCfg = gameMode === "story" ? STORY_LEVELS[storyLevel - 1] : null;
-          const maxWaves = lvlCfg ? lvlCfg.waves : WAVES_PER_PART;
+          const stInfo = gameMode === "story" ? getChapterAndSub(storyStage) : null;
+          const lvlCfg = stInfo ? STORY_LEVELS[stInfo.chapter - 1] : null;
+          const maxWaves = lvlCfg ? (lvlCfg.waves + Math.floor((stInfo.sub - 1) / 2)) : WAVES_PER_PART;
           const awaitingPartClear = waveInPart >= maxWaves;
           const clearThreshold = part === 1 ? H * 0.22 : (part === 2 ? H * 0.14 : H * 0.08);
           const readyToCountDown = awaitingPartClear
@@ -2211,8 +2319,9 @@
           ctx.fillStyle = "#fafafa";
           ctx.font = "600 13px -apple-system, sans-serif";
           ctx.textAlign = "center";
-          const bannerText = gameMode === "story"
-            ? `LEVEL ${storyLevel} • ${(STORY_LEVELS[storyLevel - 1]?.name || "").toUpperCase()}`
+          const stInfo = gameMode === "story" ? getChapterAndSub(storyStage) : null;
+          const bannerText = stInfo
+            ? `${STORY_LEVELS[stInfo.chapter - 1].name.toUpperCase()} • ${stInfo.roman}`
             : `PART ${part}`;
           ctx.fillText(bannerText, ringX, H * 0.38);
           ctx.restore();
