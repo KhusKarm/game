@@ -25,6 +25,12 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
       - name: Install npm dependencies & sync Capacitor
         run: |
           npm ci
@@ -33,20 +39,20 @@ jobs:
           npx cap sync android
 
       - name: Decode Upload Keystore (if configured)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/orbit-upload-key.jks
-          cat <<EOF > android/keystore.properties
-          storePassword=$KEYSTORE_PASSWORD
-          keyPassword=$KEY_PASSWORD
-          keyAlias=$KEY_ALIAS
-          storeFile=orbit-upload-key.jks
-          EOF
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/orbit-upload-key.jks
+            printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=orbit-upload-key.jks\n" \
+              "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/keystore.properties
+            echo "Release keystore configured."
+          else
+            echo "No KEYSTORE_BASE64 secret found; building unsigned release AAB."
+          fi
 
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
