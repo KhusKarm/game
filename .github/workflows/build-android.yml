@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p www android/app/src/main/assets/public
           cp index.html www/index.html
-          cp index.html android/app/src/main/assets/public/index.html
+          cp -r www/* android/app/src/main/assets/public/
 
       - name: Decode Upload Keystore (if configured)
         env:
