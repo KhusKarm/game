@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Polarity Orbit</title>
   <style>
     :root {
@@ -38,20 +38,20 @@
       position: relative;
       width: 100%;
       height: 100%;
-      max-width: 440px;
-      max-height: 840px;
-      aspect-ratio: 9 / 16;
       background: var(--bg);
-      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.08);
       overflow: hidden;
       touch-action: none;
     }
 
-    @media (min-width: 500px) {
+    @media (min-width: 768px) and (pointer: fine) {
       #game-shell {
+        max-width: 440px;
+        max-height: 840px;
+        aspect-ratio: 9 / 16;
         border-radius: 28px;
         height: 92vh;
         width: auto;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.08);
       }
     }
 
@@ -523,9 +523,10 @@
       }
 
       function startMeditationMusic() {
-        ensureAudio();
-        if (!audioCtx) return;
-        stopMeditationMusic();
+        try {
+          ensureAudio();
+          if (!audioCtx) return;
+          stopMeditationMusic();
 
         musicThemeIndex = (musicThemeIndex + 1 + Math.floor(Math.random() * (MUSIC_THEMES.length - 1))) % MUSIC_THEMES.length;
         const theme = MUSIC_THEMES[musicThemeIndex];
@@ -601,18 +602,8 @@
         } else {
           beginAudio();
         }
+        } catch (_) {}
       }
-
-      // Start music on main page immediately if allowed, or on first tap/keypress
-      let mainAudioUnlocked = false;
-      function unlockMainAudio() {
-        if (mainAudioUnlocked) return;
-        mainAudioUnlocked = true;
-        if (!musicTimer) startMeditationMusic();
-      }
-      window.addEventListener("pointerdown", unlockMainAudio, { once: true });
-      window.addEventListener("keydown", unlockMainAudio, { once: true });
-      startMeditationMusic();
 
       // --- Sizing ---
       let W = 0, H = 0, dpr = 1;
@@ -1569,6 +1560,17 @@
       }
 
       requestAnimationFrame(tick);
+
+      // Start music on main page after all game state variables are initialized
+      let mainAudioUnlocked = false;
+      function unlockMainAudio() {
+        if (mainAudioUnlocked) return;
+        mainAudioUnlocked = true;
+        if (!musicTimer) startMeditationMusic();
+      }
+      window.addEventListener("pointerdown", unlockMainAudio, { once: true });
+      window.addEventListener("keydown", unlockMainAudio, { once: true });
+      startMeditationMusic();
     })();
   </script>
 </body>
