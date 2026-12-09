@@ -1850,10 +1850,10 @@
         }
 
         if (pattern === 0) {
-          // 1. Reachability-Guaranteed Smooth Sweep
+          // 1. Reachability-Guaranteed Smooth Sweep (alternates Red/Blue reliably)
           const shape = pickObjShape(allowedShapes);
           const waveSpeed = baseSpeed * 1.05 * shapeSpeedFactor(shape);
-          const type = Math.random() < 0.5 ? "red" : "blue";
+          const type = (waveInPart + part) % 2 === 0 ? "blue" : "red";
           const count = part === 1 ? 3 : Math.min(6, 3 + Math.floor(part / 2));
           const stepY = 82 - diff * 16;
           const dtBetween = stepY / waveSpeed;
@@ -1888,7 +1888,7 @@
           // 2. Symmetric Red/Blue Pair
           const shape = pickObjShape(allowedShapes);
           const waveSpeed = baseSpeed * 0.95 * shapeSpeedFactor(shape);
-          const count = part === 1 ? 1 : Math.min(3, 1 + Math.floor(part / 2));
+          const count = part === 1 ? 2 : Math.min(3, 1 + Math.floor(part / 2));
           const redLeft = Math.random() < 0.5;
           const stepY = 125 - diff * 18;
           for (let i = 0; i < count; i++) {
