@@ -185,40 +185,12 @@
       text-align: left;
     }
 
-    .settings-tabs {
-      display: flex;
-      gap: 6px;
-      width: 100%;
-      max-width: 320px;
-      margin: 14px 0 12px;
-      justify-content: center;
-    }
-
-    .settings-tab {
-      flex: 1;
-      padding: 8px 4px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #a1a1aa;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .settings-tab.active {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: rgba(255, 255, 255, 0.4);
-      color: #ffffff;
-    }
-
+    #settings-overlay { touch-action: pan-y; }
     .settings-viewport {
       width: 100%;
       max-width: 320px;
       overflow: hidden;
+      margin: 22px 0 8px;
       touch-action: pan-y;
     }
 
@@ -233,8 +205,15 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      padding: 2px;
+      padding: 6px 2px;
       text-align: left;
+    }
+
+    .settings-swipe-hint {
+      font-size: 11px;
+      color: #71717a;
+      letter-spacing: 0.5px;
+      margin-top: 6px;
     }
 
     .settings-dots {
@@ -767,6 +746,212 @@
       justify-content: center;
     }
     .mb-key:active { background: #36363e; transform: scale(0.97); }
+    /* Daily Challenge Floating Circle on Main Menu */
+    .daily-fab {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(34, 197, 94, 0.55);
+      background: radial-gradient(circle at 30% 30%, rgba(34, 197, 94, 0.28), rgba(15, 23, 42, 0.9));
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(34, 197, 94, 0.25), inset 0 0 12px rgba(34, 197, 94, 0.18);
+      animation: dailyBob 2.8s ease-in-out infinite;
+      z-index: 5;
+    }
+    .daily-fab:hover { transform: scale(1.06); }
+    .daily-fab-lbl { font-size: 9px; font-weight: 900; letter-spacing: 0.7px; color: #86efac; text-transform: uppercase; }
+    .daily-fab-cnt { font-size: 13px; font-weight: 900; color: #ffffff; line-height: 1; }
+    @keyframes dailyBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    /* Daily Challenges Hub Overlay */
+    .daily-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 32;
+      background: #0b0c10;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px 18px;
+      gap: 12px;
+      overflow-y: auto;
+      color: #ffffff;
+    }
+    .daily-overlay.hidden { display: none !important; }
+    .daily-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .daily-back {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: #ffffff;
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .daily-title { font-size: 18px; font-weight: 800; letter-spacing: 0.2px; }
+    .daily-timer-pill {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .daily-summary {
+      background: #14171f;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+    .daily-big-num { font-size: 30px; font-weight: 900; color: #22c55e; line-height: 1; }
+    .daily-big-num span { color: #3f4654; }
+    .daily-sub { font-size: 11px; color: #86efac; font-weight: 700; margin-top: 4px; letter-spacing: 0.4px; }
+    .daily-track-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .daily-node {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1e2330;
+      border: 1.5px solid #2e3446;
+      font-size: 11px;
+      font-weight: 800;
+      color: #71717a;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .daily-node.done { background: #16a34a; border-color: #22c55e; color: #fff; }
+    .daily-line { flex: 1; height: 2px; background: #262b38; }
+    .daily-line.done { background: #22c55e; }
+    .daily-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex: 1;
+    }
+    .daily-card {
+      background: #14171f;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .daily-card:hover:not(.locked) { border-color: rgba(255,255,255,0.28); transform: translateY(-2px); }
+    .daily-card.locked { opacity: 0.56; cursor: not-allowed; }
+    .daily-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #9ca3af;
+      text-transform: uppercase;
+    }
+    .daily-status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1.5px solid #52525b;
+    }
+    .daily-card.locked .daily-status-dot { background: #22c55e; border-color: #22c55e; }
+    .daily-card-art {
+      height: 68px;
+      display: grid;
+      place-items: center;
+      margin: 6px 0;
+    }
+    .daily-card-foot {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .daily-card-name {
+      font-size: 16px;
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .daily-card-arrow {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: rgba(255,255,255,0.08);
+      color: #22c55e;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 14px;
+    }
+    .daily-howto-card {
+      width: 100%;
+      max-width: 320px;
+      background: #14171f;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px;
+      padding: 18px 16px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 18px;
+    }
+    .daily-howto-card li {
+      font-size: 13px;
+      color: #d4d4d8;
+      line-height: 1.45;
+      margin-left: 16px;
+    }
+    .daily-play-circle {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: none;
+      background: #ffffff;
+      color: #09090b;
+      font-size: 28px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 10px 30px rgba(255, 255, 255, 0.22);
+      margin: 4px auto 10px;
+      padding-left: 4px;
+    }
+    .daily-play-circle:hover { transform: scale(1.06); }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -816,6 +1001,11 @@
 
     <!-- Start Overlay (hidden until intro finishes so nothing overlaps) -->
     <div class="overlay hidden" id="start-overlay">
+      <button class="daily-fab" id="daily-fab" title="Daily Challenges">
+        <span style="font-size:15px;line-height:1;">⚡</span>
+        <span class="daily-fab-lbl">Daily</span>
+        <span class="daily-fab-cnt" id="daily-fab-cnt">4/4</span>
+      </button>
       <img src="logo.png" alt="Zero Orbit" class="app-logo" />
       <h1>Zero Orbit</h1>
       <div class="graphic-guide">
@@ -844,6 +1034,38 @@
       </div>
     </div>
 
+    <!-- Daily Challenges Hub Overlay -->
+    <div class="daily-overlay hidden" id="daily-overlay">
+      <div class="daily-head">
+        <button class="daily-back" id="daily-back-btn">←</button>
+        <div class="daily-title">Daily Challenges</div>
+        <div class="daily-timer-pill" id="daily-timer-el">⏱ 00:00:00</div>
+      </div>
+      <div class="daily-summary">
+        <div class="daily-big-num" id="daily-progress-num">0<span>/4</span></div>
+        <div class="daily-sub">Challenges Played Today</div>
+        <div class="daily-track-bar" id="daily-track-bar">
+          <div class="daily-node">1</div><div class="daily-line"></div>
+          <div class="daily-node">2</div><div class="daily-line"></div>
+          <div class="daily-node">3</div><div class="daily-line"></div>
+          <div class="daily-node">4</div>
+        </div>
+      </div>
+      <div class="daily-grid" id="daily-grid"></div>
+    </div>
+
+    <!-- Daily How-To-Play & Start Overlay -->
+    <div class="overlay hidden" id="daily-howto-overlay">
+      <h1 id="dh-title">Challenge</h1>
+      <div class="daily-howto-card">
+        <div id="dh-art" style="display:grid;place-items:center;margin-bottom:4px;"></div>
+        <strong style="font-size:12px;color:#86efac;letter-spacing:0.8px;text-transform:uppercase;">How To Play</strong>
+        <ul id="dh-rules"></ul>
+      </div>
+      <button class="daily-play-circle" id="dh-play-btn" title="Play Challenge">▶</button>
+      <button class="secondary-btn" id="dh-back-btn">Back</button>
+    </div>
+
     <!-- Story Sub-Levels (I - VI) Overlay -->
     <div class="overlay hidden" id="sublevels-overlay">
       <h1 id="chapter-title">Awakening</h1>
@@ -864,12 +1086,6 @@
     <!-- Settings Overlay -->
     <div class="overlay hidden" id="settings-overlay">
       <h1>Settings</h1>
-      <div class="settings-tabs" id="settings-tabs">
-        <button class="settings-tab active" data-tab="0">Audio</button>
-        <button class="settings-tab" data-tab="1">Video</button>
-        <button class="settings-tab" data-tab="2">Controls</button>
-        <button class="settings-tab" data-tab="3">Support</button>
-      </div>
       <div class="settings-viewport" id="settings-viewport">
         <div class="settings-track" id="settings-track">
           <div class="settings-page">
@@ -898,6 +1114,8 @@
               </div>
               <button class="toggle-btn" id="toggle-invert-btn">OFF</button>
             </div>
+          </div>
+          <div class="settings-page">
             <div class="setting-row">
               <div class="setting-meta">
                 <span class="setting-cat">Controls</span>
@@ -917,8 +1135,10 @@
           </div>
         </div>
       </div>
+      <div class="settings-swipe-hint">‹ Slide screen to switch ›</div>
       <div class="settings-dots" id="settings-dots">
         <span class="settings-dot active"></span>
+        <span class="settings-dot"></span>
         <span class="settings-dot"></span>
         <span class="settings-dot"></span>
         <span class="settings-dot"></span>
@@ -1117,6 +1337,20 @@
       const startBtn = document.getElementById("start-btn");
       const restartBtn = document.getElementById("restart-btn");
       const gameoverMenuBtn = document.getElementById("gameover-menu-btn");
+      const dailyFab = document.getElementById("daily-fab");
+      const dailyFabCnt = document.getElementById("daily-fab-cnt");
+      const dailyOverlay = document.getElementById("daily-overlay");
+      const dailyBackBtn = document.getElementById("daily-back-btn");
+      const dailyTimerEl = document.getElementById("daily-timer-el");
+      const dailyProgressNum = document.getElementById("daily-progress-num");
+      const dailyTrackBar = document.getElementById("daily-track-bar");
+      const dailyGrid = document.getElementById("daily-grid");
+      const dailyHowtoOverlay = document.getElementById("daily-howto-overlay");
+      const dhTitleEl = document.getElementById("dh-title");
+      const dhArtEl = document.getElementById("dh-art");
+      const dhRulesEl = document.getElementById("dh-rules");
+      const dhPlayBtn = document.getElementById("dh-play-btn");
+      const dhBackBtn = document.getElementById("dh-back-btn");
       const finalScoreEl = document.getElementById("final-score");
       const bestScoreEl = document.getElementById("best-score");
       const maxComboEl = document.getElementById("max-combo");
@@ -1243,34 +1477,27 @@
         settingsOverlay.classList.remove("hidden");
       }
 
-      // Swipeable Settings Carousel
-      const settingsTabs = Array.from(document.querySelectorAll(".settings-tab"));
+      // Swipeable Settings Carousel (one option at a time; swipe anywhere on Settings screen)
       const settingsDots = Array.from(document.querySelectorAll(".settings-dot"));
       const settingsTrack = document.getElementById("settings-track");
-      const settingsViewport = document.getElementById("settings-viewport");
       let activeSettingsTab = 0;
 
       function setSettingsTab(idx) {
-        activeSettingsTab = Math.max(0, Math.min(settingsTabs.length - 1, idx));
+        activeSettingsTab = Math.max(0, Math.min(settingsDots.length - 1, idx));
         settingsTrack.style.transform = `translateX(-${activeSettingsTab * 100}%)`;
-        settingsTabs.forEach((btn, i) => btn.classList.toggle("active", i === activeSettingsTab));
         settingsDots.forEach((dot, i) => dot.classList.toggle("active", i === activeSettingsTab));
       }
 
-      settingsTabs.forEach((btn, i) => {
-        btn.addEventListener("click", () => setSettingsTab(i));
-      });
-
       let swipeStartX = null;
-      settingsViewport.addEventListener("pointerdown", (e) => {
+      settingsOverlay.addEventListener("pointerdown", (e) => {
         if (e.target.closest("button")) return;
         swipeStartX = e.clientX;
       });
-      settingsViewport.addEventListener("pointerup", (e) => {
+      settingsOverlay.addEventListener("pointerup", (e) => {
         if (swipeStartX === null) return;
         const dx = e.clientX - swipeStartX;
         swipeStartX = null;
-        if (Math.abs(dx) > 36) {
+        if (Math.abs(dx) > 28) {
           setSettingsTab(dx < 0 ? activeSettingsTab + 1 : activeSettingsTab - 1);
         }
       });
@@ -2046,11 +2273,206 @@
 
       const ORBIT_SCALES = [1.0, 1.18, 0.86, 1.28, 0.82];
 
+      // --- Daily Challenges Hub & 4 Infinite Daily Modes ---
+      const DAILY_GAMES = [
+        {
+          id: 0,
+          name: "Impulse Filter",
+          tag: "Rule Switch",
+          color: "#f59e0b",
+          art: `<svg width="56" height="56" viewBox="0 0 56 56" fill="none"><polygon points="28,8 42,32 14,32" fill="#22c55e"/><circle cx="16" cy="44" r="6" fill="#ef4444" opacity="0.55"/><circle cx="40" cy="44" r="6" fill="#3b82f6" opacity="0.55"/></svg>`,
+          rules: [
+            "Each Part sets a new catch rule (e.g., Triangles Only or Red Only).",
+            "Catch matching targets on your Red/Blue arcs.",
+            "Let forbidden shapes slip through the open gaps!"
+          ]
+        },
+        {
+          id: 1,
+          name: "Memory Trap",
+          tag: "Pattern + Math",
+          color: "#a855f7",
+          art: `<svg width="56" height="56" viewBox="0 0 56 56" fill="none"><circle cx="14" cy="20" r="6" fill="#ef4444"/><circle cx="28" cy="20" r="6" fill="#3b82f6"/><rect x="36" y="14" width="12" height="12" rx="2" fill="#ef4444"/><text x="28" y="45" fill="#fde047" font-size="14" font-weight="900" text-anchor="middle">? + ?</text></svg>`,
+          rules: [
+            "Memorize the color & shape sequence before it vanishes.",
+            "Survive 2 distraction Math questions in between.",
+            "Rebuild the original pattern in order — Parts get longer!"
+          ]
+        },
+        {
+          id: 2,
+          name: "Block Gauntlet",
+          tag: "Moving & Rotating",
+          color: "#3b82f6",
+          art: `<svg width="56" height="56" viewBox="0 0 56 56" fill="none"><rect x="18" y="10" width="20" height="14" rx="3" stroke="#ffffff" stroke-width="2.5" fill="#181a24"/><rect x="4" y="34" width="20" height="10" rx="2" stroke="#22c55e" stroke-width="2" fill="#181a24"/><rect x="32" y="34" width="20" height="10" rx="2" stroke="#22c55e" stroke-width="2" fill="#181a24"/></svg>`,
+          rules: [
+            "Pure rotation dodging — don't touch any blocks!",
+            "Center cubes: rotate HORIZONTAL. Side walls: rotate VERTICAL.",
+            "Later Parts add moving and rotating rectangles!"
+          ]
+        },
+        {
+          id: 3,
+          name: "Math Sprint",
+          tag: "Rapid Memory",
+          color: "#22c55e",
+          art: `<svg width="56" height="56" viewBox="0 0 56 56" fill="none"><rect x="8" y="8" width="18" height="18" rx="4" fill="#22c55e"/><rect x="30" y="8" width="18" height="18" rx="4" fill="#16a34a"/><rect x="8" y="30" width="18" height="18" rx="4" fill="#86efac"/><rect x="30" y="30" width="18" height="18" rx="4" fill="#22c55e"/></svg>`,
+          rules: [
+            "Continuous mental math (+, −, ×, ÷) with vanishing prompts.",
+            "Read the equation before it disappears (more time on harder ones!).",
+            "Catch the right answer orb and dodge the wrong decoy!"
+          ]
+        }
+      ];
+
+      function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function loadDailyState() {
+        const today = getTodayKey();
+        try {
+          const raw = JSON.parse(localStorage.getItem("orbit_daily_v1") || "null");
+          if (raw && raw.date === today && Array.isArray(raw.played) && raw.played.length === 4) {
+            return raw;
+          }
+        } catch (_) {}
+        const fresh = { date: today, played: [false, false, false, false], scores: [0, 0, 0, 0] };
+        try { localStorage.setItem("orbit_daily_v1", JSON.stringify(fresh)); } catch (_) {}
+        return fresh;
+      }
+
+      let dailyState = loadDailyState();
+      let dailyType = 0; // 0..3
+      let pendingDailyType = 0;
+      let dailyRng = Math.random;
+
+      function saveDailyState() {
+        try { localStorage.setItem("orbit_daily_v1", JSON.stringify(dailyState)); } catch (_) {}
+      }
+
+      function createDailyRng(typeIdx) {
+        const str = `${getTodayKey()}-challenge-${typeIdx}`;
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return function () {
+          h += 0x6D2B79F5;
+          let t = Math.imul(h ^ (h >>> 15), 1 | h);
+          t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function updateDailyFabCount() {
+        dailyState = loadDailyState();
+        const left = dailyState.played.filter(p => !p).length;
+        dailyFabCnt.textContent = `${left}/4`;
+      }
+
+      function updateDailyCountdown() {
+        const now = new Date();
+        const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+        const diffSec = Math.max(0, Math.floor((midnight - now) / 1000));
+        const hh = String(Math.floor(diffSec / 3600)).padStart(2, "0");
+        const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
+        const ss = String(diffSec % 60).padStart(2, "0");
+        dailyTimerEl.textContent = `⏱ ${hh}:${mm}:${ss}`;
+        if (dailyState.date !== getTodayKey()) {
+          dailyState = loadDailyState();
+          updateDailyFabCount();
+          if (!dailyOverlay.classList.contains("hidden")) renderDailyHub();
+        }
+      }
+      setInterval(updateDailyCountdown, 1000);
+      updateDailyCountdown();
+      updateDailyFabCount();
+
+      function renderDailyHub() {
+        dailyState = loadDailyState();
+        const doneCount = dailyState.played.filter(Boolean).length;
+        dailyProgressNum.innerHTML = `${doneCount}<span>/4</span>`;
+        const nodes = dailyTrackBar.querySelectorAll(".daily-node");
+        const lines = dailyTrackBar.querySelectorAll(".daily-line");
+        nodes.forEach((n, idx) => n.classList.toggle("done", idx < doneCount));
+        lines.forEach((l, idx) => l.classList.toggle("done", idx + 1 < doneCount));
+
+        dailyGrid.innerHTML = "";
+        DAILY_GAMES.forEach((g) => {
+          const played = dailyState.played[g.id];
+          const bestToday = dailyState.scores[g.id] || 0;
+          const card = document.createElement("div");
+          card.className = "daily-card";
+          card.innerHTML = `
+            <div class="daily-card-top">
+              <span>${played ? `Played · ${bestToday}` : g.tag}</span>
+              <span class="daily-status-dot"></span>
+            </div>
+            <div class="daily-card-art">${g.art}</div>
+            <div class="daily-card-foot">
+              <div class="daily-card-name">${g.name.replace(" ", "<br/>")}</div>
+              <div class="daily-card-arrow">${played ? "✓" : "›"}</div>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            ensureAudio();
+            openDailyHowTo(g.id);
+          });
+          dailyGrid.appendChild(card);
+        });
+      }
+
+      function openDailyHowTo(typeIdx) {
+        const g = DAILY_GAMES[typeIdx];
+        pendingDailyType = typeIdx;
+        dhTitleEl.textContent = g.name;
+        dhArtEl.innerHTML = g.art;
+        dhRulesEl.innerHTML = g.rules.map(r => `<li>${r}</li>`).join("");
+        dailyOverlay.classList.add("hidden");
+        dailyHowtoOverlay.classList.remove("hidden");
+      }
+
+      dailyFab.addEventListener("click", () => {
+        ensureAudio();
+        renderDailyHub();
+        startOverlay.classList.add("hidden");
+        dailyOverlay.classList.remove("hidden");
+      });
+      dailyBackBtn.addEventListener("click", () => {
+        dailyOverlay.classList.add("hidden");
+        updateDailyFabCount();
+        startOverlay.classList.remove("hidden");
+      });
+      dhBackBtn.addEventListener("click", () => {
+        dailyHowtoOverlay.classList.add("hidden");
+        renderDailyHub();
+        dailyOverlay.classList.remove("hidden");
+      });
+      dhPlayBtn.addEventListener("click", () => {
+        ensureAudio();
+        dailyState = loadDailyState();
+        dailyState.played[pendingDailyType] = true;
+        saveDailyState();
+        updateDailyFabCount();
+        dailyHowtoOverlay.classList.add("hidden");
+        dailyType = pendingDailyType;
+        dailyRng = createDailyRng(dailyType);
+        startGame("daily", dailyType);
+      });
+
       function applyShapeForPart(partNum) {
         if (gameMode === "story") {
           const { chapter } = getChapterAndSub(storyStage);
           const lvl = STORY_LEVELS[chapter - 1] || STORY_LEVELS[0];
           targetScale = lvl.orbitScale;
+        } else if (gameMode === "daily" && dailyType === 2) {
+          targetScale = 1.15;
         } else {
           targetScale = ORBIT_SCALES[(partNum - 1) % ORBIT_SCALES.length];
         }
@@ -2104,7 +2526,10 @@
       function updateHUD() {
         scoreEl.textContent = Math.floor(score);
         const stInfo = gameMode === "story" ? getChapterAndSub(storyStage) : null;
-        const prefix = gameMode === "story" ? `${STORY_LEVELS[stInfo.chapter - 1].name.toUpperCase()} ${stInfo.roman}` : `PART ${part}`;
+        let prefix = stInfo ? `${STORY_LEVELS[stInfo.chapter - 1].name.toUpperCase()} ${stInfo.roman}` : `PART ${part}`;
+        if (gameMode === "daily") {
+          prefix = `${DAILY_GAMES[dailyType].name.toUpperCase()} • P${part}`;
+        }
         if (overdriveTimer > 0) {
           comboEl.textContent = `${prefix} • WHITE ${Math.ceil(overdriveTimer)}S`;
           comboEl.style.color = "#fafafa";
@@ -2159,81 +2584,130 @@
       let mathGateAnswered = false;
       let mathTotalWaves = 0;
 
-      function makeMathGateQuestion() {
+      function makeMathGateQuestion(rngFn = Math.random) {
         let a, b, ans, prompt;
         if (score < 100) {
-          if (Math.random() < 0.5) {
-            a = 4 + Math.floor(Math.random() * 11);
-            b = 3 + Math.floor(Math.random() * 10);
+          if (rngFn() < 0.5) {
+            a = 4 + Math.floor(rngFn() * 11);
+            b = 3 + Math.floor(rngFn() * 10);
             ans = a + b; prompt = `${a} + ${b} = ?`;
           } else {
-            a = 10 + Math.floor(Math.random() * 12);
-            b = 2 + Math.floor(Math.random() * (a - 3));
+            a = 10 + Math.floor(rngFn() * 12);
+            b = 2 + Math.floor(rngFn() * (a - 3));
             ans = a - b; prompt = `${a} - ${b} = ?`;
           }
         } else if (score < 250) {
-          const op = ["+", "-", "×", "÷"][Math.floor(Math.random() * 4)];
+          const op = ["+", "-", "×", "÷"][Math.floor(rngFn() * 4)];
           if (op === "+") {
-            a = 12 + Math.floor(Math.random() * 22);
-            b = 8 + Math.floor(Math.random() * 19);
+            a = 12 + Math.floor(rngFn() * 22);
+            b = 8 + Math.floor(rngFn() * 19);
             ans = a + b;
           } else if (op === "-") {
-            a = 20 + Math.floor(Math.random() * 25);
-            b = 6 + Math.floor(Math.random() * (a - 8));
+            a = 20 + Math.floor(rngFn() * 25);
+            b = 6 + Math.floor(rngFn() * (a - 8));
             ans = a - b;
           } else if (op === "×") {
-            a = 3 + Math.floor(Math.random() * 7);
-            b = 3 + Math.floor(Math.random() * 7);
+            a = 3 + Math.floor(rngFn() * 7);
+            b = 3 + Math.floor(rngFn() * 7);
             ans = a * b;
           } else {
-            b = 2 + Math.floor(Math.random() * 7);
-            ans = 2 + Math.floor(Math.random() * 8);
+            b = 2 + Math.floor(rngFn() * 7);
+            ans = 2 + Math.floor(rngFn() * 8);
             a = b * ans;
           }
           prompt = `${a} ${op} ${b} = ?`;
         } else if (score < 450) {
-          const op = ["+", "-", "×", "÷"][Math.floor(Math.random() * 4)];
+          const op = ["+", "-", "×", "÷"][Math.floor(rngFn() * 4)];
           if (op === "+") {
-            a = 24 + Math.floor(Math.random() * 45);
-            b = 17 + Math.floor(Math.random() * 38);
+            a = 24 + Math.floor(rngFn() * 45);
+            b = 17 + Math.floor(rngFn() * 38);
             ans = a + b;
           } else if (op === "-") {
-            a = 45 + Math.floor(Math.random() * 50);
-            b = 14 + Math.floor(Math.random() * (a - 16));
+            a = 45 + Math.floor(rngFn() * 50);
+            b = 14 + Math.floor(rngFn() * (a - 16));
             ans = a - b;
           } else if (op === "×") {
-            a = 6 + Math.floor(Math.random() * 9);
-            b = 4 + Math.floor(Math.random() * 9);
+            a = 6 + Math.floor(rngFn() * 9);
+            b = 4 + Math.floor(rngFn() * 9);
             ans = a * b;
           } else {
-            b = 4 + Math.floor(Math.random() * 9);
-            ans = 4 + Math.floor(Math.random() * 10);
+            b = 4 + Math.floor(rngFn() * 9);
+            ans = 4 + Math.floor(rngFn() * 10);
             a = b * ans;
           }
           prompt = `${a} ${op} ${b} = ?`;
         } else {
-          if (Math.random() < 0.5) {
-            a = 3 + Math.floor(Math.random() * 7);
-            b = 3 + Math.floor(Math.random() * 7);
-            const c = 4 + Math.floor(Math.random() * 12);
+          if (rngFn() < 0.5) {
+            a = 3 + Math.floor(rngFn() * 7);
+            b = 3 + Math.floor(rngFn() * 7);
+            const c = 4 + Math.floor(rngFn() * 12);
             ans = a * b + c;
             prompt = `${a} × ${b} + ${c} = ?`;
           } else {
-            b = 3 + Math.floor(Math.random() * 7);
-            const q = 3 + Math.floor(Math.random() * 8);
+            b = 3 + Math.floor(rngFn() * 7);
+            const q = 3 + Math.floor(rngFn() * 8);
             a = b * q;
-            const c = 2 + Math.floor(Math.random() * 10);
+            const c = 2 + Math.floor(rngFn() * 10);
             ans = q + c;
             prompt = `${a} ÷ ${b} + ${c} = ?`;
           }
         }
         const maxSpread = score >= 250 ? 3 : 5;
-        const delta = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * maxSpread));
+        const delta = (rngFn() < 0.5 ? -1 : 1) * (1 + Math.floor(rngFn() * maxSpread));
         let wrong = Math.max(1, ans + delta);
         if (wrong === ans) wrong = ans + 2;
-        const flashDur = Math.max(0.95, 1.45 - Math.floor(score / 150) * 0.12);
+        const flashDur = score < 100 ? 1.65 : score < 250 ? 1.95 : score < 450 ? 2.35 : 2.80;
         const dropVy = Math.min(255, 175 + Math.floor(score / 120) * 16);
         return { prompt, ans, wrong, flashDur, dropVy };
+      }
+
+      let dailyFilterRule = "triangle";
+      let dailyRuleLabel = "";
+      let dailyMemPhase = "";
+      let dailyMemPattern = [];
+      let dailyMemTimer = 0;
+      let dailyMemStep = 0;
+      let dailyMathSolved = 0;
+
+      function pickDailyFilterRule() {
+        const rules = [
+          { key: "triangle", label: "CATCH TRIANGLES ONLY" },
+          { key: "square",   label: "CATCH SQUARES ONLY" },
+          { key: "red",      label: "CATCH RED ORBS ONLY" },
+          { key: "blue",     label: "CATCH BLUE ORBS ONLY" }
+        ];
+        const pool = rules.filter(r => r.key !== dailyFilterRule);
+        const picked = pool[Math.floor(dailyRng() * pool.length)];
+        dailyFilterRule = picked.key;
+        dailyRuleLabel = picked.label;
+      }
+
+      function startDailyMemCycle() {
+        const shapes = ["circle", "triangle", "square"];
+        const len = part === 1 ? 3 : part <= 3 ? 4 : 5;
+        dailyMemPattern = Array.from({ length: len }, () => ({
+          team: dailyRng() < 0.5 ? "red" : "blue",
+          shape: shapes[Math.floor(dailyRng() * shapes.length)]
+        }));
+        dailyMemPhase = "show";
+        dailyMemTimer = 2.2 + len * 0.28;
+        dailyMemStep = 0;
+        dailyRuleLabel = `MEMORIZE ${len} SHAPES`;
+      }
+
+      function spawnDailyRebuildStep() {
+        const target = dailyMemPattern[dailyMemStep];
+        const decoyTeam = target.team === "red" ? "blue" : "red";
+        const shapes = ["circle", "triangle", "square"].filter(s => s !== target.shape);
+        const decoyShape = shapes[Math.floor(dailyRng() * shapes.length)];
+        const ansFirst = dailyRng() < 0.5;
+        const xOff = (dailyRng() < 0.5 ? -1 : 1) * (ringR * 0.22);
+        const vy = Math.min(240, 165 + (part - 1) * 14);
+        dailyRuleLabel = `CATCH STEP ${dailyMemStep + 1} / ${dailyMemPattern.length}`;
+        objects.push(
+          { type: "dailyMemOrb", team: target.team, shape: target.shape, correct: true,  x: ringX + xOff, baseX: ringX, y: ansFirst ? -45 : -245, vy, r: 14, rot: 0, motion: "none", age: 0, hit: false, passed: false },
+          { type: "dailyMemOrb", team: decoyTeam,   shape: decoyShape,   correct: false, x: ringX - xOff, baseX: ringX, y: ansFirst ? -245 : -45, vy, r: 14, rot: 0, motion: "none", age: 0, hit: false, passed: false }
+        );
       }
 
       function startGame(mode = "endless", stageNum = storyUnlocked) {
@@ -2252,6 +2726,19 @@
         mathTotalWaves = 0;
         bonusUsedThisRun = false;
         bonusEligibleCountedThisRun = false;
+        dailyFilterRule = "triangle";
+        dailyRuleLabel = "";
+        dailyMemPhase = "";
+        dailyMemPattern = [];
+        dailyMemTimer = 0;
+        dailyMemStep = 0;
+        dailyMathSolved = 0;
+        if (gameMode === "daily") {
+          if (dailyType === 0) pickDailyFilterRule();
+          else if (dailyType === 1) startDailyMemCycle();
+          else if (dailyType === 2) dailyRuleLabel = "DODGE ALL BLOCKS";
+          else if (dailyType === 3) dailyRuleLabel = "SOLVE BEFORE IT VANISHES";
+        }
         angVel = 0;
         angleTrail = [];
         score = 0;
@@ -2287,6 +2774,8 @@
         sublevelsOverlay.classList.add("hidden");
         settingsOverlay.classList.add("hidden");
         supportOverlay.classList.add("hidden");
+        dailyOverlay.classList.add("hidden");
+        dailyHowtoOverlay.classList.add("hidden");
         gameoverOverlay.classList.add("hidden");
         pauseBtn.classList.remove("hidden");
         updateHUD();
@@ -2324,9 +2813,12 @@
         sublevelsOverlay.classList.add("hidden");
         settingsOverlay.classList.add("hidden");
         supportOverlay.classList.add("hidden");
+        dailyOverlay.classList.add("hidden");
+        dailyHowtoOverlay.classList.add("hidden");
         gameoverOverlay.classList.add("hidden");
         levelclearOverlay.classList.add("hidden");
         startOverlay.classList.remove("hidden");
+        updateDailyFabCount();
       }
 
       pauseBtn.addEventListener("click", () => {
@@ -2369,6 +2861,7 @@
       restartBtn.addEventListener("click", async () => {
         ensureAudio();
         await maybeShowInterstitial();
+        if (gameMode === "daily") dailyRng = createDailyRng(dailyType);
         startGame(gameMode, storyStage);
       });
       gameoverMenuBtn.addEventListener("click", exitToMenu);
@@ -2417,7 +2910,16 @@
             setTimeout(() => { if (state === "gameover") startGame("endless"); }, 950);
           }
           reviveBtn.textContent = "Continue (+1 Life)";
-          reviveBtn.style.display = revivedThisRun ? "none" : "block";
+          reviveBtn.style.display = (revivedThisRun || gameMode === "daily") ? "none" : "block";
+          restartBtn.textContent = "Retry";
+
+          if (gameMode === "daily") {
+            dailyState = loadDailyState();
+            dailyState.played[dailyType] = true;
+            dailyState.scores[dailyType] = Math.max(dailyState.scores[dailyType] || 0, Math.floor(score));
+            saveDailyState();
+            updateDailyFabCount();
+          }
 
           let showBonus = false;
           if (gameMode === "endless" && settings.mathMode && score >= 300 && !bonusUsedThisRun) {
@@ -2483,6 +2985,169 @@
           playTone(587.33, 0.22, "triangle", 0.06, 880);
           waveCooldown = 1.8;
           return;
+        }
+        if (gameMode === "daily") {
+          // Daily Challenge Infinite Modes
+          if (waveInPart >= maxWaves && dailyType !== 1) {
+            part += 1;
+            waveInPart = 0;
+            partHits = 0;
+            partBannerTimer = 1.8;
+            if (dailyType === 0) pickDailyFilterRule();
+            applyShapeForPart(part);
+            setBgDirectionForPart(part);
+            score += 50;
+            playTone(587.33, 0.22, "triangle", 0.06, 880);
+            waveCooldown = 1.8;
+            return;
+          }
+
+          const diffD = 1 - Math.exp(-(part - 1) * 0.22);
+          const rxD = ringR * targetScale;
+
+          if (dailyType === 0) {
+            // 0: Impulse Filter (Infinite rule-switching Parts)
+            waveInPart += 1;
+            const vy = 155 + diffD * 135;
+            const allShapes = part === 1 ? ["circle", "triangle"] : ["circle", "triangle", "square"];
+            const pickTeam = dailyRng() < 0.5 ? "red" : "blue";
+            const pickShape = allShapes[Math.floor(dailyRng() * allShapes.length)];
+            let forbid = false;
+            if (dailyFilterRule === "triangle") forbid = pickShape !== "triangle";
+            else if (dailyFilterRule === "square") forbid = pickShape !== "square";
+            else if (dailyFilterRule === "red") forbid = pickTeam !== "red";
+            else if (dailyFilterRule === "blue") forbid = pickTeam !== "blue";
+
+            const laneX = forbid
+              ? (dailyRng() * 2 - 1) * (rxD * 0.24)
+              : (dailyRng() < 0.5 ? -1 : 1) * rxD * (0.76 + dailyRng() * 0.14);
+            objects.push({
+              type: pickTeam,
+              shape: pickShape,
+              forbid,
+              x: ringX + laneX,
+              baseX: ringX + laneX,
+              y: -35,
+              vy,
+              r: 10,
+              rot: 0,
+              motion: (part >= 3 && !forbid && dailyRng() < 0.35) ? "sway" : "none",
+              amp: rxD * 0.1,
+              freq: 2.0,
+              phase: dailyRng() * 6,
+              age: 0,
+              hit: false,
+              passed: false
+            });
+            waveCooldown = Math.max(0.7, 1.25 - diffD * 0.45);
+            return;
+          }
+
+          if (dailyType === 1) {
+            // 1: Memory Trap (Pattern -> 2 Math Distractions -> Rebuild -> Next Part)
+            if (dailyMemPhase === "show" || dailyMemPhase === "rebuild") {
+              waveCooldown = 0.25;
+              return;
+            }
+            if (dailyMemPhase === "math1" || dailyMemPhase === "math2") {
+              if (!mathGateActive && objects.length === 0) {
+                mathGateActive = true;
+                mathGateAnswered = false;
+                const q = makeMathGateQuestion(dailyRng);
+                mathPrompt = q.prompt;
+                mathPromptTimer = q.flashDur;
+                mathPendingQ = q;
+              }
+              waveCooldown = 0.3;
+              return;
+            }
+          }
+
+          if (dailyType === 2) {
+            // 2: Block Gauntlet (Screenshot-accurate white blocks + trails: Staggered Squares, Left/Right Bars, Moving & Rotating)
+            if (objects.some(o => o.y < ringY * 0.42)) {
+              waveCooldown = 0.2;
+              return;
+            }
+            waveInPart += 1;
+            const vy = 155 + diffD * 135;
+            const kindPick = dailyRng();
+
+            if (part >= 3 && kindPick < 0.32) {
+              // Rotating rectangle (Part 3+)
+              objects.push({
+                type: "dailyBlock", shape: "dblock",
+                x: ringX, baseX: ringX, y: -40,
+                w: rxD * 0.85, h: 22, vy, r: 14,
+                rot: dailyRng() * Math.PI,
+                spinSpeed: (dailyRng() < 0.5 ? -1 : 1) * (1.3 + diffD * 1.1),
+                motion: "blockSpin", age: 0, hit: false, passed: false
+              });
+              waveCooldown = Math.max(0.85, (rxD * 2.4) / vy);
+            } else if (part >= 2 && kindPick < 0.58) {
+              // Horizontally moving bar (Part 2+)
+              const side = dailyRng() < 0.5 ? -1 : 1;
+              const bx = ringX + side * (W * 0.16);
+              objects.push({
+                type: "dailyBlock", shape: "dblock",
+                x: bx, baseX: bx, y: -40,
+                w: W * 0.44, h: 24, vy, r: 14, rot: 0,
+                motion: "blockSway", amp: W * 0.14, freq: 1.7 + diffD * 0.6, phase: dailyRng() * 6,
+                age: 0, hit: false, passed: false
+              });
+              waveCooldown = Math.max(0.85, (rxD * 2.3) / vy);
+            } else if (kindPick < 0.78) {
+              // Alternating Left/Right Wide Bars (Screenshots 2, 3, 4)
+              const startLeft = dailyRng() < 0.5;
+              const gapY = 205 - Math.min(45, diffD * 40);
+              for (let k = 0; k < 2; k++) {
+                const isLeft = (k % 2 === 0) ? startLeft : !startLeft;
+                const bx = isLeft ? W * 0.25 : W * 0.75;
+                objects.push({
+                  type: "dailyBlock", shape: "dblock",
+                  x: bx, baseX: bx, y: -35 - k * gapY,
+                  w: W * 0.50, h: 25, vy, r: 14, rot: 0,
+                  motion: "none", age: 0, hit: false, passed: false
+                });
+              }
+              waveCooldown = Math.max(0.95, (gapY * 2 + 80) / vy);
+            } else {
+              // Staggered White Square Blocks (Screenshot 1)
+              const startLeft = dailyRng() < 0.5;
+              const gapY = 175 - Math.min(35, diffD * 30);
+              const bw = Math.min(108, W * 0.27);
+              const bh = Math.round(bw * 0.76);
+              for (let k = 0; k < 3; k++) {
+                const isLeft = (k % 2 === 0) ? startLeft : !startLeft;
+                const bx = ringX + (isLeft ? -1 : 1) * (rxD * 0.58);
+                objects.push({
+                  type: "dailyBlock", shape: "dblock",
+                  x: bx, baseX: bx, y: -40 - k * gapY,
+                  w: bw, h: bh, vy, r: 14, rot: 0,
+                  motion: "none", age: 0, hit: false, passed: false
+                });
+              }
+              waveCooldown = Math.max(1.0, (gapY * 2.6 + 90) / vy);
+            }
+            return;
+          }
+
+          if (dailyType === 3) {
+            // 3: Math Sprint (Continuous vanishing equations with gradual difficulty & full read time)
+            if (mathGateActive || objects.length > 0) {
+              waveCooldown = 0.25;
+              return;
+            }
+            waveInPart += 1;
+            mathGateActive = true;
+            mathGateAnswered = false;
+            const q = makeMathGateQuestion(dailyRng);
+            mathPrompt = q.prompt;
+            mathPromptTimer = q.flashDur;
+            mathPendingQ = q;
+            waveCooldown = 0.6;
+            return;
+          }
         }
         if (gameMode === "endless" && settings.mathMode && !mathGateActive) {
           mathTotalWaves += 1;
@@ -2783,6 +3448,15 @@
           const maxWaves = lvlCfg ? (lvlCfg.waves + Math.floor((stInfo.sub - 1) / 2)) : WAVES_PER_PART;
           const awaitingPartClear = waveInPart >= maxWaves;
           const clearThreshold = part === 1 ? H * 0.22 : (part === 2 ? H * 0.14 : H * 0.08);
+          if (gameMode === "daily" && dailyType === 1 && dailyMemPhase === "show") {
+            dailyMemTimer -= dt;
+            if (dailyMemTimer <= 0) {
+              dailyMemPhase = "math1";
+              dailyRuleLabel = "DISTRACTION MATH 1 / 2";
+              waveCooldown = 0.15;
+            }
+          }
+
           if (mathPromptTimer > 0) {
             mathPromptTimer = Math.max(0, mathPromptTimer - dt);
             if (mathPromptTimer === 0 && mathPendingQ) {
@@ -2811,17 +3485,38 @@
             if (waveCooldown <= 0) spawnChoreographedWave();
           }
 
-          const halfArc = ARC_SPAN / 2;
+          const curArcSpan = (gameMode === "daily" && dailyType === 2) ? (Math.PI * 0.22) : ARC_SPAN;
+          const halfArc = curArcSpan / 2;
           const innerHit = ringR - arcThickness * 0.75;
           const outerHit = ringR + arcThickness * 0.75;
           const updatedPairs = new Set();
 
+          function blockHitsOrbit(b) {
+            const cosR = Math.cos(-b.rot), sinR = Math.sin(-b.rot);
+            const ballR = Math.max(8, arcThickness * 0.85);
+            const hw = b.w / 2 + ballR, hh = b.h / 2 + ballR;
+            const checks = [
+              { a: angle, team: "red" },
+              { a: angle + Math.PI, team: "blue" }
+            ];
+            for (const ch of checks) {
+              const px = ringX + Math.cos(ch.a) * ringR * ringScale;
+              const py = ringY + Math.sin(ch.a) * ringR * ringScale;
+              const dxB = px - b.x, dyB = py - b.y;
+              const lx = dxB * cosR - dyB * sinR;
+              const ly = dxB * sinR + dyB * cosR;
+              if (Math.abs(lx) <= hw && Math.abs(ly) <= hh) return { x: px, y: py, team: ch.team };
+            }
+            return null;
+          }
+
           for (let i = objects.length - 1; i >= 0; i--) {
             const o = objects[i];
             o.age += dt;
-            o.rot += dt * 2.5;
+            if (o.motion === "blockSpin") o.rot += dt * (o.spinSpeed || 1.4);
+            else if (o.type !== "dailyBlock") o.rot += dt * 2.5;
 
-            if (o.motion === "oscillate" || o.motion === "sway") {
+            if (o.motion === "oscillate" || o.motion === "sway" || o.motion === "blockSway") {
               o.y += o.vy * dt;
               o.x = o.baseX + Math.sin(o.age * o.freq + o.phase) * o.amp;
             } else if (o.motion === "orbitPair") {
@@ -2834,6 +3529,24 @@
               o.y = o.pair.cy + Math.sin(o.pair.ang + o.pairOffset) * o.pair.rad;
             } else {
               o.y += o.vy * dt;
+            }
+
+            if (o.type === "dailyBlock") {
+              const hitPt = blockHitsOrbit(o);
+              if (hitPt) {
+                spawnBurst(hitPt.x, hitPt.y, hitPt.team === "red" ? RED : BLUE, 26, 240);
+                takeHit(hitPt.x, hitPt.y, true);
+                objects.splice(i, 1);
+                continue;
+              }
+              if (!o.passed && o.y - o.h / 2 > ringY + ringR * ringScale + 12) {
+                o.passed = true;
+                score += 20;
+                addFloatText(ringX, ringY - ringR * ringScale - 10, "+20", "#60a5fa");
+                playTone(680, 0.06, "sine", 0.04);
+              }
+              if (o.y - o.h / 2 > H + 60) objects.splice(i, 1);
+              continue;
             }
 
             const dx = (o.x - ringX) / ringScale;
@@ -2868,6 +3581,35 @@
               if (hitRed || hitBlue) {
                 o.hit = true;
 
+                if (o.type === "dailyMemOrb") {
+                  if (o.correct) {
+                    score += 20;
+                    spawnBurst(o.x, o.y, "#22c55e", 14, 180);
+                    addFloatText(o.x, o.y - 12, `STEP ${dailyMemStep + 1}/${dailyMemPattern.length} +20`, "#22c55e");
+                    playTone(540 + dailyMemStep * 80, 0.12, "triangle", 0.08, 920);
+                    for (let j = objects.length - 1; j >= 0; j--) {
+                      if (objects[j].type === "dailyMemOrb") objects.splice(j, 1);
+                    }
+                    dailyMemStep += 1;
+                    if (dailyMemStep < dailyMemPattern.length) {
+                      spawnDailyRebuildStep();
+                    } else {
+                      part += 1;
+                      score += 50;
+                      partBannerTimer = 1.6;
+                      applyShapeForPart(part);
+                      startDailyMemCycle();
+                    }
+                  } else {
+                    takeHit(o.x, o.y);
+                    for (let j = objects.length - 1; j >= 0; j--) {
+                      if (objects[j].type === "dailyMemOrb") objects.splice(j, 1);
+                    }
+                    if (state === "playing") spawnDailyRebuildStep();
+                  }
+                  break;
+                }
+
                 if (o.type === "mathChoice") {
                   if (o.correct) {
                     mathGateAnswered = true;
@@ -2885,6 +3627,12 @@
                     if (objects[j].type === "mathChoice") objects.splice(j, 1);
                   }
                   break;
+                }
+
+                if (o.forbid) {
+                  takeHit(o.x, o.y);
+                  objects.splice(i, 1);
+                  continue;
                 }
 
                 if (o.type === "life") {
@@ -2928,9 +3676,22 @@
               }
             }
 
-            // Off-screen cleanup (missed Red/Blue breaks combo)
+            // Off-screen cleanup (missed Red/Blue breaks combo; forbidden shapes reward +10)
             if (o.y > H + 50) {
-              if (o.type === "red" || o.type === "blue") combo = 0;
+              if (o.forbid) {
+                score += 10;
+                addFloatText(o.x, ringY + 12, "DODGED +10", "#86efac");
+              } else if (o.type === "dailyMemOrb" && o.correct) {
+                addFloatText(ringX, ringY - ringR - 14, "MISSED STEP", "#ef4444");
+                takeHit(ringX, ringY);
+                for (let j = objects.length - 1; j >= 0; j--) {
+                  if (objects[j].type === "dailyMemOrb") objects.splice(j, 1);
+                }
+                if (state === "playing") spawnDailyRebuildStep();
+                break;
+              } else if (o.type === "red" || o.type === "blue") {
+                combo = 0;
+              }
               objects.splice(i, 1);
             }
           }
@@ -2943,6 +3704,17 @@
             mathGateActive = false;
             mathPrompt = "";
             waveCooldown = 0.7;
+            if (gameMode === "daily" && dailyType === 1 && state === "playing") {
+              if (dailyMemPhase === "math1") {
+                dailyMemPhase = "math2";
+                dailyRuleLabel = "DISTRACTION MATH 2 / 2";
+                waveCooldown = 0.25;
+              } else if (dailyMemPhase === "math2") {
+                dailyMemPhase = "rebuild";
+                dailyMemStep = 0;
+                spawnDailyRebuildStep();
+              }
+            }
           }
 
           updateHUD();
@@ -3011,10 +3783,33 @@
         ctx.arc(0, 0, ringR, 0, Math.PI * 2);
         ctx.stroke();
 
-        const halfArc = ARC_SPAN / 2;
+        const drawArcSpan = (gameMode === "daily" && dailyType === 2) ? (Math.PI * 0.22) : ARC_SPAN;
+        const halfArc = drawArcSpan / 2;
         const redColor = overdriveTimer > 0 ? "#ffffff" : RED;
         const blueColor = overdriveTimer > 0 ? "#ffffff" : BLUE;
 
+        const isBlockMode = gameMode === "daily" && dailyType === 2;
+        if (isBlockMode) {
+          // Ball-only mode (matches screenshots: subtle ring + Red & Blue balls with comet tails)
+          const ballR = Math.max(8, arcThickness * 0.85);
+          for (let t = 0; t < angleTrail.length; t++) {
+            const a = angleTrail[t];
+            const alpha = ((t + 1) / angleTrail.length) * 0.24;
+            const tr = ballR * (0.45 + 0.55 * ((t + 1) / angleTrail.length));
+            ctx.fillStyle = `rgba(239, 68, 68, ${alpha})`;
+            ctx.beginPath(); ctx.arc(Math.cos(a) * ringR, Math.sin(a) * ringR, tr, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(59, 130, 246, ${alpha})`;
+            ctx.beginPath(); ctx.arc(Math.cos(a + Math.PI) * ringR, Math.sin(a + Math.PI) * ringR, tr, 0, Math.PI * 2); ctx.fill();
+          }
+          [[angle, RED], [angle + Math.PI, BLUE]].forEach(([a, col]) => {
+            const bx = Math.cos(a) * ringR, by = Math.sin(a) * ringR;
+            ctx.save();
+            ctx.shadowColor = col; ctx.shadowBlur = 14;
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(bx, by, ballR, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          });
+        } else {
         // Motion trails
         for (let t = 0; t < angleTrail.length; t++) {
           const a = angleTrail[t];
@@ -3073,6 +3868,7 @@
             ctx.restore();
           }
         }
+        }
 
         ctx.restore();
         }
@@ -3083,7 +3879,25 @@
           ctx.translate(o.x, o.y);
           const pulse = 1 + Math.sin(o.age * 6) * 0.12;
 
-          if (o.type === "mathChoice") {
+          if (o.type === "dailyBlock") {
+            ctx.rotate(o.rot);
+            // Soft upward motion trail matching reference screenshots
+            const trailH = 68;
+            const grad = ctx.createLinearGradient(0, -o.h / 2 - trailH, 0, -o.h / 2);
+            grad.addColorStop(0, "rgba(255, 255, 255, 0)");
+            grad.addColorStop(1, o.motion === "blockSpin" ? "rgba(192, 132, 252, 0.25)" : o.motion === "blockSway" ? "rgba(96, 165, 250, 0.25)" : "rgba(255, 255, 255, 0.22)");
+            ctx.fillStyle = grad;
+            ctx.fillRect(-o.w / 2, -o.h / 2 - trailH, o.w, trailH);
+
+            // Solid bright white block
+            ctx.fillStyle = "#f4f4f5";
+            ctx.fillRect(-o.w / 2, -o.h / 2, o.w, o.h);
+            if (o.motion === "blockSpin" || o.motion === "blockSway") {
+              ctx.strokeStyle = o.motion === "blockSpin" ? "#a855f7" : "#60a5fa";
+              ctx.lineWidth = 2;
+              ctx.strokeRect(-o.w / 2, -o.h / 2, o.w, o.h);
+            }
+          } else if (o.type === "mathChoice") {
             ctx.shadowColor = "#fde047";
             ctx.shadowBlur = 12;
             ctx.fillStyle = "#18181b";
@@ -3099,12 +3913,13 @@
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(String(o.val), 0, 1);
-          } else if (o.type === "red" || o.type === "blue") {
-            const c = o.type === "red" ? RED : BLUE;
+          } else if (o.type === "red" || o.type === "blue" || o.type === "dailyMemOrb") {
+            const isRedTeam = o.type === "red" || (o.type === "dailyMemOrb" && o.team === "red");
+            const c = isRedTeam ? RED : BLUE;
             // Subtle fading trail above ball
             const grad = ctx.createLinearGradient(0, -o.r * 2.8, 0, 0);
             grad.addColorStop(0, "rgba(0,0,0,0)");
-            grad.addColorStop(1, o.type === "red" ? "rgba(239, 68, 68, 0.32)" : "rgba(59, 130, 246, 0.32)");
+            grad.addColorStop(1, isRedTeam ? "rgba(239, 68, 68, 0.32)" : "rgba(59, 130, 246, 0.32)");
             ctx.fillStyle = grad;
             ctx.beginPath();
             ctx.moveTo(-o.r * 0.6, 0);
@@ -3205,6 +4020,51 @@
             ctx.lineTo(-s, s);
             ctx.stroke();
           }
+          ctx.restore();
+        }
+
+        if (gameMode === "daily" && state === "playing" && dailyRuleLabel) {
+          ctx.save();
+          ctx.fillStyle = "rgba(0,0,0,0.6)";
+          ctx.beginPath();
+          ctx.roundRect(ringX - 130, 56, 260, 26, 99);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.16)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = "#86efac";
+          ctx.font = "700 11px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(dailyRuleLabel, ringX, 69);
+          ctx.restore();
+        }
+
+        if (gameMode === "daily" && dailyType === 1 && dailyMemPhase === "show" && state === "playing") {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, dailyMemTimer / 0.35);
+          ctx.fillStyle = "rgba(0,0,0,0.82)";
+          ctx.beginPath();
+          ctx.roundRect(ringX - 150, 96, 300, 74, 14);
+          ctx.fill();
+          ctx.strokeStyle = "#a855f7";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          const sp = Math.min(48, 240 / dailyMemPattern.length);
+          const sx0 = ringX - ((dailyMemPattern.length - 1) * sp) / 2;
+          dailyMemPattern.forEach((p, idx) => {
+            ctx.save();
+            ctx.translate(sx0 + idx * sp, 133);
+            ctx.fillStyle = p.team === "red" ? RED : BLUE;
+            if (p.shape === "triangle") {
+              ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(12, 10); ctx.lineTo(-12, 10); ctx.closePath(); ctx.fill();
+            } else if (p.shape === "square") {
+              ctx.fillRect(-10, -10, 20, 20);
+            } else {
+              ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          });
           ctx.restore();
         }
 
