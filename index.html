@@ -185,6 +185,78 @@
       text-align: left;
     }
 
+    .settings-tabs {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+      max-width: 320px;
+      margin: 14px 0 12px;
+      justify-content: center;
+    }
+
+    .settings-tab {
+      flex: 1;
+      padding: 8px 4px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #a1a1aa;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .settings-tab.active {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.4);
+      color: #ffffff;
+    }
+
+    .settings-viewport {
+      width: 100%;
+      max-width: 320px;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .settings-track {
+      display: flex;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .settings-page {
+      min-width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 2px;
+      text-align: left;
+    }
+
+    .settings-dots {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin: 12px 0 18px;
+    }
+
+    .settings-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.2);
+      transition: all 0.2s ease;
+    }
+
+    .settings-dot.active {
+      width: 18px;
+      background: #ffffff;
+    }
+
     .setting-row {
       display: flex;
       align-items: center;
@@ -584,6 +656,118 @@
       80%  { opacity: 1; }
       100% { opacity: 0; }
     }
+    /* Math Bonus Round Overlay (30s Timed Grid) */
+    .math-bonus-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background-color: #0b0b0e;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 54px 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 14px 16px;
+      color: #ffffff;
+    }
+    .math-bonus-overlay.hidden { display: none !important; }
+    .mb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mb-stat {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #e4e4e7;
+    }
+    .mb-timer {
+      border: 1.5px solid rgba(45,212,191,0.55);
+      background: rgba(20,184,166,0.12);
+      color: #5eead4;
+      border-radius: 10px;
+      padding: 6px 16px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+    .mb-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+    }
+    .mb-problem {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      font-size: 38px;
+      font-weight: 900;
+      line-height: 1.18;
+      letter-spacing: 1px;
+    }
+    .mb-input-wrap {
+      width: 100%;
+      max-width: 240px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .mb-input-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: #71717a;
+      text-transform: uppercase;
+    }
+    .mb-input-box {
+      width: 100%;
+      height: 52px;
+      border-radius: 12px;
+      background: #27272c;
+      border: 1.5px solid rgba(255,255,255,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .mb-input-box.correct {
+      border-color: #22c55e;
+      background: rgba(34,197,94,0.2);
+    }
+    .mb-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .mb-key {
+      height: 54px;
+      border-radius: 8px;
+      border: none;
+      background: #232328;
+      color: #ffffff;
+      font-size: 21px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mb-key:active { background: #36363e; transform: scale(0.97); }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -680,35 +864,64 @@
     <!-- Settings Overlay -->
     <div class="overlay hidden" id="settings-overlay">
       <h1>Settings</h1>
-      <div class="settings-list">
-        <div class="setting-row">
-          <div class="setting-meta">
-            <span class="setting-cat">Audio</span>
-            <span class="setting-title">Music</span>
+      <div class="settings-tabs" id="settings-tabs">
+        <button class="settings-tab active" data-tab="0">Audio</button>
+        <button class="settings-tab" data-tab="1">Video</button>
+        <button class="settings-tab" data-tab="2">Controls</button>
+        <button class="settings-tab" data-tab="3">Support</button>
+      </div>
+      <div class="settings-viewport" id="settings-viewport">
+        <div class="settings-track" id="settings-track">
+          <div class="settings-page">
+            <div class="setting-row">
+              <div class="setting-meta">
+                <span class="setting-cat">Audio</span>
+                <span class="setting-title">Music</span>
+              </div>
+              <button class="toggle-btn on" id="toggle-music-btn">ON</button>
+            </div>
           </div>
-          <button class="toggle-btn on" id="toggle-music-btn">ON</button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-meta">
-            <span class="setting-cat">Video</span>
-            <span class="setting-title">Background Effects</span>
+          <div class="settings-page">
+            <div class="setting-row">
+              <div class="setting-meta">
+                <span class="setting-cat">Video</span>
+                <span class="setting-title">Background Effects</span>
+              </div>
+              <button class="toggle-btn on" id="toggle-bg-btn">ON</button>
+            </div>
           </div>
-          <button class="toggle-btn on" id="toggle-bg-btn">ON</button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-meta">
-            <span class="setting-cat">Controls</span>
-            <span class="setting-title">Invert Controls</span>
+          <div class="settings-page">
+            <div class="setting-row">
+              <div class="setting-meta">
+                <span class="setting-cat">Controls</span>
+                <span class="setting-title">Invert Controls</span>
+              </div>
+              <button class="toggle-btn" id="toggle-invert-btn">OFF</button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-meta">
+                <span class="setting-cat">Controls</span>
+                <span class="setting-title">Math Challenge (Infinity)</span>
+              </div>
+              <button class="toggle-btn" id="toggle-math-btn">OFF</button>
+            </div>
           </div>
-          <button class="toggle-btn" id="toggle-invert-btn">OFF</button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-meta">
-            <span class="setting-cat">Support</span>
-            <span class="setting-title">Help, FAQs &amp; Contact</span>
+          <div class="settings-page">
+            <div class="setting-row">
+              <div class="setting-meta">
+                <span class="setting-cat">Support</span>
+                <span class="setting-title">Help, FAQs &amp; Contact</span>
+              </div>
+              <button class="toggle-btn" id="open-support-btn">Open</button>
+            </div>
           </div>
-          <button class="toggle-btn" id="open-support-btn">Open</button>
         </div>
+      </div>
+      <div class="settings-dots" id="settings-dots">
+        <span class="settings-dot active"></span>
+        <span class="settings-dot"></span>
+        <span class="settings-dot"></span>
+        <span class="settings-dot"></span>
       </div>
       <button class="play-btn" id="settings-back-btn">Done</button>
     </div>
@@ -805,9 +1018,43 @@
         </div>
       </div>
       <div class="btn-stack">
+        <button class="play-btn hidden" id="bonus-math-btn">⚡ Bonus Math Round (Watch Ad)</button>
         <button class="play-btn" id="revive-btn">Continue (+1 Life)</button>
         <button class="secondary-btn" id="restart-btn">Retry</button>
         <button class="secondary-btn" id="gameover-menu-btn">Menu</button>
+      </div>
+    </div>
+
+    <!-- 30s Timed Math Bonus Round Overlay -->
+    <div class="math-bonus-overlay hidden" id="math-bonus-overlay">
+      <div class="mb-top">
+        <div class="mb-stat" id="mb-bonus-pts">+0 PTS</div>
+        <div class="mb-timer" id="mb-timer">0:30</div>
+        <div class="mb-stat" id="mb-total-score">300</div>
+      </div>
+      <div class="mb-center">
+        <div class="mb-problem">
+          <div id="mb-top-num">20</div>
+          <div id="mb-bot-num">÷ 4</div>
+        </div>
+        <div class="mb-input-wrap">
+          <div class="mb-input-lbl">TYPE OUT YOUR ANSWER</div>
+          <div class="mb-input-box" id="mb-input-box"></div>
+        </div>
+      </div>
+      <div class="mb-keypad" id="mb-keypad">
+        <button class="mb-key" data-k="1">1</button>
+        <button class="mb-key" data-k="2">2</button>
+        <button class="mb-key" data-k="3">3</button>
+        <button class="mb-key" data-k="4">4</button>
+        <button class="mb-key" data-k="5">5</button>
+        <button class="mb-key" data-k="6">6</button>
+        <button class="mb-key" data-k="7">7</button>
+        <button class="mb-key" data-k="8">8</button>
+        <button class="mb-key" data-k="9">9</button>
+        <button class="mb-key" data-k=".">.</button>
+        <button class="mb-key" data-k="0">0</button>
+        <button class="mb-key" data-k="del">⌫</button>
       </div>
     </div>
   </div>
@@ -850,12 +1097,22 @@
       const toggleMusicBtn = document.getElementById("toggle-music-btn");
       const toggleBgBtn = document.getElementById("toggle-bg-btn");
       const toggleInvertBtn = document.getElementById("toggle-invert-btn");
+      const toggleMathBtn = document.getElementById("toggle-math-btn");
       const openSupportBtn = document.getElementById("open-support-btn");
       const settingsBackBtn = document.getElementById("settings-back-btn");
       const supportOverlay = document.getElementById("support-overlay");
       const supportBackBtn = document.getElementById("support-back-btn");
       const gameoverOverlay = document.getElementById("gameover-overlay");
       const reviveBtn = document.getElementById("revive-btn");
+      const bonusMathBtn = document.getElementById("bonus-math-btn");
+      const mathBonusOverlay = document.getElementById("math-bonus-overlay");
+      const mbBonusPtsEl = document.getElementById("mb-bonus-pts");
+      const mbTimerEl = document.getElementById("mb-timer");
+      const mbTotalScoreEl = document.getElementById("mb-total-score");
+      const mbTopNumEl = document.getElementById("mb-top-num");
+      const mbBotNumEl = document.getElementById("mb-bot-num");
+      const mbInputBox = document.getElementById("mb-input-box");
+      const mbKeypad = document.getElementById("mb-keypad");
       const storyBtn = document.getElementById("story-btn");
       const startBtn = document.getElementById("start-btn");
       const restartBtn = document.getElementById("restart-btn");
@@ -895,7 +1152,7 @@
       }
 
       // --- Persistent Settings ---
-      const DEFAULT_SETTINGS = { music: true, bgEffects: true, invertControls: false };
+      const DEFAULT_SETTINGS = { music: true, bgEffects: true, invertControls: false, mathMode: false };
       let settings = { ...DEFAULT_SETTINGS };
       try {
         const saved = JSON.parse(localStorage.getItem("orbit_settings") || "null");
@@ -921,6 +1178,9 @@
 
         toggleInvertBtn.textContent = settings.invertControls ? "ON" : "OFF";
         toggleInvertBtn.classList.toggle("on", settings.invertControls);
+
+        toggleMathBtn.textContent = settings.mathMode ? "ON" : "OFF";
+        toggleMathBtn.classList.toggle("on", settings.mathMode);
 
         muted = !settings.music;
         muteBtn.textContent = muted ? "🔇" : "🔊";
@@ -968,13 +1228,52 @@
         syncSettingsUI();
       });
 
+      toggleMathBtn.addEventListener("click", () => {
+        settings.mathMode = !settings.mathMode;
+        saveSettings();
+        syncSettingsUI();
+      });
+
       function openSettings(from) {
         settingsReturnTo = from;
         syncSettingsUI();
+        setSettingsTab(0);
         if (from === "pause") pauseOverlay.classList.add("hidden");
         else startOverlay.classList.add("hidden");
         settingsOverlay.classList.remove("hidden");
       }
+
+      // Swipeable Settings Carousel
+      const settingsTabs = Array.from(document.querySelectorAll(".settings-tab"));
+      const settingsDots = Array.from(document.querySelectorAll(".settings-dot"));
+      const settingsTrack = document.getElementById("settings-track");
+      const settingsViewport = document.getElementById("settings-viewport");
+      let activeSettingsTab = 0;
+
+      function setSettingsTab(idx) {
+        activeSettingsTab = Math.max(0, Math.min(settingsTabs.length - 1, idx));
+        settingsTrack.style.transform = `translateX(-${activeSettingsTab * 100}%)`;
+        settingsTabs.forEach((btn, i) => btn.classList.toggle("active", i === activeSettingsTab));
+        settingsDots.forEach((dot, i) => dot.classList.toggle("active", i === activeSettingsTab));
+      }
+
+      settingsTabs.forEach((btn, i) => {
+        btn.addEventListener("click", () => setSettingsTab(i));
+      });
+
+      let swipeStartX = null;
+      settingsViewport.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button")) return;
+        swipeStartX = e.clientX;
+      });
+      settingsViewport.addEventListener("pointerup", (e) => {
+        if (swipeStartX === null) return;
+        const dx = e.clientX - swipeStartX;
+        swipeStartX = null;
+        if (Math.abs(dx) > 36) {
+          setSettingsTab(dx < 0 ? activeSettingsTab + 1 : activeSettingsTab - 1);
+        }
+      });
 
       menuSettingsBtn.addEventListener("click", () => openSettings("start"));
       pauseSettingsBtn.addEventListener("click", () => openSettings("pause"));
@@ -1250,7 +1549,36 @@
       const activePointers = new Map();
       const keys = { left: false, right: false };
 
+      const REEL_BOT = new URLSearchParams(window.location.search).has("reel");
+
       function getRotateInput() {
+        if (REEL_BOT && state === "playing") {
+          let target = null;
+          let bestDist = Infinity;
+          for (const o of objects) {
+            if (o.y < ringY + ringR * 0.45) {
+              const d = (ringY - ringR * 0.35) - o.y;
+              if (d < bestDist && d > -45) { bestDist = d; target = o; }
+            }
+          }
+          if (target) {
+            const dx = Math.max(-0.94, Math.min(0.94, (target.x - ringX) / Math.max(1, ringR)));
+            const hitAngle = -Math.acos(dx);
+            let desired = angle;
+            if (target.type === "red" || target.type === "life") {
+              desired = hitAngle;
+            } else if (target.type === "blue") {
+              desired = hitAngle - Math.PI;
+            } else if (target.type === "bomb") {
+              const takeHit = hp > 1 && score >= 7 && Math.floor(score) % 6 === 0;
+              desired = takeHit ? hitAngle : (hitAngle + Math.PI / 2);
+            }
+            const diff = Math.atan2(Math.sin(desired - angle), Math.cos(desired - angle));
+            if (Math.abs(diff) < 0.06) return 0;
+            return diff > 0 ? 1 : -1;
+          }
+          return 0;
+        }
         let left = keys.left;
         let right = keys.right;
         const rect = shell.getBoundingClientRect();
@@ -1568,6 +1896,136 @@
         showRewardedContinue();
       });
 
+      // --- 30s Timed Math Bonus Round (Every 2nd Math Challenge Game >= 300) ---
+      let mathBonusEligibleCount = 0;
+      let bonusUsedThisRun = false;
+      let bonusEligibleCountedThisRun = false;
+      let mbTimerId = null;
+      let mbTimeLeft = 30;
+      let mbEarned = 0;
+      let mbCurrentAns = 0;
+      let mbTyped = "";
+
+      function nextBonusQuestion() {
+        const op = ["+", "-", "×", "÷"][Math.floor(Math.random() * 4)];
+        let a, b, ans;
+        if (op === "+") {
+          a = 8 + Math.floor(Math.random() * 35);
+          b = 6 + Math.floor(Math.random() * 28);
+          ans = a + b;
+        } else if (op === "-") {
+          a = 18 + Math.floor(Math.random() * 45);
+          b = 5 + Math.floor(Math.random() * (a - 6));
+          ans = a - b;
+        } else if (op === "×") {
+          a = 3 + Math.floor(Math.random() * 10);
+          b = 3 + Math.floor(Math.random() * 10);
+          ans = a * b;
+        } else {
+          b = 2 + Math.floor(Math.random() * 9);
+          ans = 2 + Math.floor(Math.random() * 11);
+          a = b * ans;
+        }
+        mbCurrentAns = ans;
+        mbTyped = "";
+        mbTopNumEl.textContent = String(a);
+        mbBotNumEl.textContent = `${op} ${b}`;
+        mbInputBox.textContent = "";
+        mbInputBox.classList.remove("correct");
+      }
+
+      function handleBonusKey(k) {
+        if (mathBonusOverlay.classList.contains("hidden")) return;
+        if (k === "del") {
+          mbTyped = mbTyped.slice(0, -1);
+        } else if (mbTyped.length < 5) {
+          mbTyped += k;
+        }
+        mbInputBox.textContent = mbTyped;
+
+        if (mbTyped !== "" && Number(mbTyped) === mbCurrentAns) {
+          mbEarned += 10;
+          score += 10;
+          mbBonusPtsEl.textContent = `+${mbEarned} PTS`;
+          mbTotalScoreEl.textContent = String(Math.floor(score));
+          mbInputBox.classList.add("correct");
+          playTone(660, 0.14, "triangle", 0.08, 1046.5);
+          setTimeout(nextBonusQuestion, 140);
+        }
+      }
+
+      mbKeypad.addEventListener("click", (e) => {
+        const btn = e.target.closest(".mb-key");
+        if (!btn) return;
+        ensureAudio();
+        handleBonusKey(btn.dataset.k);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (mathBonusOverlay.classList.contains("hidden")) return;
+        if (e.key >= "0" && e.key <= "9") handleBonusKey(e.key);
+        else if (e.key === "Backspace") handleBonusKey("del");
+      });
+
+      function endMathBonusRound() {
+        clearInterval(mbTimerId);
+        mbTimerId = null;
+        mathBonusOverlay.classList.add("hidden");
+        if (score > bestScore) {
+          bestScore = Math.floor(score);
+          localStorage.setItem("orbit_rb_best", bestScore);
+        }
+        finalScoreEl.textContent = Math.floor(score);
+        bestScoreEl.textContent = bestScore;
+        bonusMathBtn.classList.add("hidden");
+        gameoverOverlay.classList.remove("hidden");
+        updateHUD();
+      }
+
+      function startMathBonusRound() {
+        bonusUsedThisRun = true;
+        mbTimeLeft = 30;
+        mbEarned = 0;
+        mbBonusPtsEl.textContent = "+0 PTS";
+        mbTotalScoreEl.textContent = String(Math.floor(score));
+        mbTimerEl.textContent = "0:30";
+        nextBonusQuestion();
+        gameoverOverlay.classList.add("hidden");
+        mathBonusOverlay.classList.remove("hidden");
+
+        clearInterval(mbTimerId);
+        mbTimerId = setInterval(() => {
+          mbTimeLeft -= 1;
+          const secs = Math.max(0, mbTimeLeft);
+          mbTimerEl.textContent = `0:${secs < 10 ? "0" : ""}${secs}`;
+          if (secs <= 0) endMathBonusRound();
+        }, 1000);
+      }
+
+      async function showRewardedMathBonus() {
+        const AdMob = window.Capacitor?.Plugins?.AdMob;
+        if (!AdMob || !admobReady) {
+          startMathBonusRound();
+          return;
+        }
+        bonusMathBtn.disabled = true;
+        bonusMathBtn.textContent = "Loading Ad...";
+        try {
+          await AdMob.prepareRewardVideoAd({ adId: ADMOB_REWARDED_ID });
+          const reward = await AdMob.showRewardVideoAd();
+          if (reward) startMathBonusRound();
+        } catch (_) {
+          bonusMathBtn.textContent = "Ad Unavailable";
+        } finally {
+          bonusMathBtn.disabled = false;
+        }
+      }
+
+      bonusMathBtn.addEventListener("click", () => {
+        ensureAudio();
+        showRewardedMathBonus();
+      });
+
       async function maybeShowInterstitial() {
         const now = Date.now();
         if (gameOverCount < 3 || now - lastInterstitialAt < 60000) return;
@@ -1694,6 +2152,89 @@
       }
 
       let lastEndlessPattern = -1;
+      let mathGateActive = false;
+      let mathPrompt = "";
+      let mathPromptTimer = 0;
+      let mathPendingQ = null;
+      let mathGateAnswered = false;
+      let mathTotalWaves = 0;
+
+      function makeMathGateQuestion() {
+        let a, b, ans, prompt;
+        if (score < 100) {
+          if (Math.random() < 0.5) {
+            a = 4 + Math.floor(Math.random() * 11);
+            b = 3 + Math.floor(Math.random() * 10);
+            ans = a + b; prompt = `${a} + ${b} = ?`;
+          } else {
+            a = 10 + Math.floor(Math.random() * 12);
+            b = 2 + Math.floor(Math.random() * (a - 3));
+            ans = a - b; prompt = `${a} - ${b} = ?`;
+          }
+        } else if (score < 250) {
+          const op = ["+", "-", "×", "÷"][Math.floor(Math.random() * 4)];
+          if (op === "+") {
+            a = 12 + Math.floor(Math.random() * 22);
+            b = 8 + Math.floor(Math.random() * 19);
+            ans = a + b;
+          } else if (op === "-") {
+            a = 20 + Math.floor(Math.random() * 25);
+            b = 6 + Math.floor(Math.random() * (a - 8));
+            ans = a - b;
+          } else if (op === "×") {
+            a = 3 + Math.floor(Math.random() * 7);
+            b = 3 + Math.floor(Math.random() * 7);
+            ans = a * b;
+          } else {
+            b = 2 + Math.floor(Math.random() * 7);
+            ans = 2 + Math.floor(Math.random() * 8);
+            a = b * ans;
+          }
+          prompt = `${a} ${op} ${b} = ?`;
+        } else if (score < 450) {
+          const op = ["+", "-", "×", "÷"][Math.floor(Math.random() * 4)];
+          if (op === "+") {
+            a = 24 + Math.floor(Math.random() * 45);
+            b = 17 + Math.floor(Math.random() * 38);
+            ans = a + b;
+          } else if (op === "-") {
+            a = 45 + Math.floor(Math.random() * 50);
+            b = 14 + Math.floor(Math.random() * (a - 16));
+            ans = a - b;
+          } else if (op === "×") {
+            a = 6 + Math.floor(Math.random() * 9);
+            b = 4 + Math.floor(Math.random() * 9);
+            ans = a * b;
+          } else {
+            b = 4 + Math.floor(Math.random() * 9);
+            ans = 4 + Math.floor(Math.random() * 10);
+            a = b * ans;
+          }
+          prompt = `${a} ${op} ${b} = ?`;
+        } else {
+          if (Math.random() < 0.5) {
+            a = 3 + Math.floor(Math.random() * 7);
+            b = 3 + Math.floor(Math.random() * 7);
+            const c = 4 + Math.floor(Math.random() * 12);
+            ans = a * b + c;
+            prompt = `${a} × ${b} + ${c} = ?`;
+          } else {
+            b = 3 + Math.floor(Math.random() * 7);
+            const q = 3 + Math.floor(Math.random() * 8);
+            a = b * q;
+            const c = 2 + Math.floor(Math.random() * 10);
+            ans = q + c;
+            prompt = `${a} ÷ ${b} + ${c} = ?`;
+          }
+        }
+        const maxSpread = score >= 250 ? 3 : 5;
+        const delta = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * maxSpread));
+        let wrong = Math.max(1, ans + delta);
+        if (wrong === ans) wrong = ans + 2;
+        const flashDur = Math.max(0.95, 1.45 - Math.floor(score / 150) * 0.12);
+        const dropVy = Math.min(255, 175 + Math.floor(score / 120) * 16);
+        return { prompt, ans, wrong, flashDur, dropVy };
+      }
 
       function startGame(mode = "endless", stageNum = storyUnlocked) {
         pickNewBgTheme();
@@ -1703,6 +2244,14 @@
         state = "playing";
         angle = gameMode === "endless" ? Math.random() * Math.PI * 2 : -Math.PI / 2;
         lastEndlessPattern = -1;
+        mathGateActive = false;
+        mathPrompt = "";
+        mathPromptTimer = 0;
+        mathPendingQ = null;
+        mathGateAnswered = false;
+        mathTotalWaves = 0;
+        bonusUsedThisRun = false;
+        bonusEligibleCountedThisRun = false;
         angVel = 0;
         angleTrail = [];
         score = 0;
@@ -1864,8 +2413,23 @@
           finalScoreEl.textContent = Math.floor(score);
           bestScoreEl.textContent = bestScore;
           maxComboEl.textContent = `${maxCombo}x`;
+          if (REEL_BOT) {
+            setTimeout(() => { if (state === "gameover") startGame("endless"); }, 950);
+          }
           reviveBtn.textContent = "Continue (+1 Life)";
           reviveBtn.style.display = revivedThisRun ? "none" : "block";
+
+          let showBonus = false;
+          if (gameMode === "endless" && settings.mathMode && score >= 300 && !bonusUsedThisRun) {
+            if (!bonusEligibleCountedThisRun) {
+              bonusEligibleCountedThisRun = true;
+              mathBonusEligibleCount += 1;
+            }
+            if (mathBonusEligibleCount % 2 === 0) showBonus = true;
+          }
+          bonusMathBtn.textContent = "⚡ Bonus Math Round (Watch Ad)";
+          bonusMathBtn.classList.toggle("hidden", !showBonus);
+
           pauseBtn.classList.add("hidden");
           gameoverOverlay.classList.remove("hidden");
         }
@@ -1920,11 +2484,30 @@
           waveCooldown = 1.8;
           return;
         }
+        if (gameMode === "endless" && settings.mathMode && !mathGateActive) {
+          mathTotalWaves += 1;
+          if (mathTotalWaves % 5 === 0) {
+            if (objects.length > 0) {
+              mathTotalWaves -= 1;
+              waveCooldown = 0.25;
+              return;
+            }
+            mathGateActive = true;
+            mathGateAnswered = false;
+            const q = makeMathGateQuestion();
+            mathPrompt = q.prompt;
+            mathPromptTimer = q.flashDur;
+            mathPendingQ = q;
+            waveCooldown = 3.5;
+            return;
+          }
+        }
         waveInPart += 1;
 
         const diff = 1 - Math.exp(-(part - 1) * 0.22);
         const subBoost = stInfo ? (stInfo.sub - 1) * 6 : 0;
-        const baseSpeed = lvlCfg ? (lvlCfg.speed + subBoost) : (160 + diff * 140);
+        const endlessBase = (settings.mathMode && gameMode === "endless") ? (132 + diff * 135) : (160 + diff * 140);
+        const baseSpeed = lvlCfg ? (lvlCfg.speed + subBoost) : endlessBase;
         const rx = ringR * targetScale;
 
         const allowedShapes = lvlCfg
@@ -2200,7 +2783,26 @@
           const maxWaves = lvlCfg ? (lvlCfg.waves + Math.floor((stInfo.sub - 1) / 2)) : WAVES_PER_PART;
           const awaitingPartClear = waveInPart >= maxWaves;
           const clearThreshold = part === 1 ? H * 0.22 : (part === 2 ? H * 0.14 : H * 0.08);
-          const readyToCountDown = awaitingPartClear
+          if (mathPromptTimer > 0) {
+            mathPromptTimer = Math.max(0, mathPromptTimer - dt);
+            if (mathPromptTimer === 0 && mathPendingQ) {
+              const q = mathPendingQ;
+              mathPendingQ = null;
+              const rx = ringR * targetScale;
+              const rightOnLeft = Math.random() < 0.5;
+              const firstIsLeft = Math.random() < 0.5;
+              const leftVal = rightOnLeft ? q.ans : q.wrong;
+              const rightVal = rightOnLeft ? q.wrong : q.ans;
+              objects.push(
+                { type: "mathChoice", shape: "math", val: leftVal, correct: rightOnLeft, x: ringX - rx * 0.72, baseX: ringX, y: firstIsLeft ? -45 : -255, vy: q.dropVy, r: 18, rot: 0, motion: "none", age: 0, hit: false, passed: false },
+                { type: "mathChoice", shape: "math", val: rightVal, correct: !rightOnLeft, x: ringX + rx * 0.72, baseX: ringX, y: firstIsLeft ? -255 : -45, vy: q.dropVy, r: 18, rot: 0, motion: "none", age: 0, hit: false, passed: false }
+              );
+            }
+          }
+
+          const readyToCountDown = mathGateActive
+            ? false
+            : awaitingPartClear
             ? objects.length === 0
             : (objects.length === 0 || topY >= clearThreshold);
 
@@ -2266,6 +2868,25 @@
               if (hitRed || hitBlue) {
                 o.hit = true;
 
+                if (o.type === "mathChoice") {
+                  if (o.correct) {
+                    mathGateAnswered = true;
+                    score += 15;
+                    const prevHp = hp;
+                    if (hp < 3) hp = Math.min(3, hp + 0.5);
+                    spawnBurst(o.x, o.y, "#fde047", 16, 190);
+                    addFloatText(o.x, o.y - 14, hp > prevHp ? "+15  +½ LIFE" : "+15", "#fde047");
+                    playTone(587.33, 0.18, "triangle", 0.09, 1046.5);
+                  } else {
+                    mathGateAnswered = true;
+                    takeHit(o.x, o.y);
+                  }
+                  for (let j = objects.length - 1; j >= 0; j--) {
+                    if (objects[j].type === "mathChoice") objects.splice(j, 1);
+                  }
+                  break;
+                }
+
                 if (o.type === "life") {
                   hp = Math.min(3, hp + 1);
                   spawnBurst(o.x, o.y, "#22c55e", 14, 170);
@@ -2312,6 +2933,16 @@
               if (o.type === "red" || o.type === "blue") combo = 0;
               objects.splice(i, 1);
             }
+          }
+
+          if (mathGateActive && !mathPendingQ && !objects.some(o => o.type === "mathChoice")) {
+            if (!mathGateAnswered) {
+              addFloatText(ringX, ringY - ringR - 14, "MISSED MATH", "#ef4444");
+              takeHit(ringX, ringY);
+            }
+            mathGateActive = false;
+            mathPrompt = "";
+            waveCooldown = 0.7;
           }
 
           updateHUD();
@@ -2452,7 +3083,23 @@
           ctx.translate(o.x, o.y);
           const pulse = 1 + Math.sin(o.age * 6) * 0.12;
 
-          if (o.type === "red" || o.type === "blue") {
+          if (o.type === "mathChoice") {
+            ctx.shadowColor = "#fde047";
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = "#18181b";
+            ctx.beginPath();
+            ctx.arc(0, 0, o.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = "#fde047";
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "800 15px -apple-system, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(o.val), 0, 1);
+          } else if (o.type === "red" || o.type === "blue") {
             const c = o.type === "red" ? RED : BLUE;
             // Subtle fading trail above ball
             const grad = ctx.createLinearGradient(0, -o.r * 2.8, 0, 0);
@@ -2561,6 +3208,24 @@
           ctx.restore();
         }
 
+        if (mathGateActive && mathPrompt && mathPromptTimer > 0) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, mathPromptTimer / 0.35);
+          ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+          ctx.beginPath();
+          ctx.roundRect(ringX - 115, 86, 230, 54, 14);
+          ctx.fill();
+          ctx.strokeStyle = "#fde047";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = "#fde047";
+          ctx.font = "800 24px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(mathPrompt, ringX, 114);
+          ctx.restore();
+        }
+
         // Particles
         for (const p of particles) {
           ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -2644,17 +3309,25 @@
       window.addEventListener("focus", handleAppForeground);
 
       // Step 1: fast game animation (0 - 0.9s), Step 2: logo + AKP zoom-out (0.85 - 3.05s), Step 3: main screen
-      setTimeout(() => { introFastActive = false; }, 950);
       const introOverlay = document.getElementById("intro-overlay");
-      setTimeout(() => {
-        if (introOverlay) {
-          introOverlay.classList.add("fade-out");
-          setTimeout(() => {
-            introOverlay.classList.add("hidden");
-            if (state === "start") startOverlay.classList.remove("hidden");
-          }, 450);
-        }
-      }, 3050);
+      if (REEL_BOT) {
+        introFastActive = false;
+        settings.music = false; // Let Reel studio soundtrack lead
+        if (introOverlay) introOverlay.classList.add("hidden");
+        startOverlay.classList.add("hidden");
+        startGame("endless");
+      } else {
+        setTimeout(() => { introFastActive = false; }, 950);
+        setTimeout(() => {
+          if (introOverlay) {
+            introOverlay.classList.add("fade-out");
+            setTimeout(() => {
+              introOverlay.classList.add("hidden");
+              if (state === "start") startOverlay.classList.remove("hidden");
+            }, 450);
+          }
+        }, 3050);
+      }
     })();
   </script>
 </body>
