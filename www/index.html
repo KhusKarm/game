@@ -624,8 +624,8 @@
       </div>
     </div>
 
-    <!-- Start Overlay (pure graphics explanation + live rotating orbit behind) -->
-    <div class="overlay" id="start-overlay">
+    <!-- Start Overlay (hidden until intro finishes so nothing overlaps) -->
+    <div class="overlay hidden" id="start-overlay">
       <img src="logo.png" alt="Orbit" class="app-logo" />
       <h1>Orbit</h1>
       <div class="graphic-guide">
@@ -2317,7 +2317,9 @@
 
         drawBackground();
 
-        // Thin circular orbit guide + arcs (blinks when taking a hit)
+        // Show canvas orbit during fast Step 1 and after intro finishes (hide during Step 2 morph so only one orbit shows)
+        const introEl = document.getElementById("intro-overlay");
+        if (introFastActive || !introEl || introEl.classList.contains("hidden")) {
         ctx.save();
         ctx.translate(ringX, ringY);
 
@@ -2410,6 +2412,7 @@
         }
 
         ctx.restore();
+        }
 
         // Incoming Objects with subtle effects
         for (const o of objects) {
@@ -2614,7 +2617,10 @@
       setTimeout(() => {
         if (introOverlay) {
           introOverlay.classList.add("fade-out");
-          setTimeout(() => introOverlay.classList.add("hidden"), 480);
+          setTimeout(() => {
+            introOverlay.classList.add("hidden");
+            if (state === "start") startOverlay.classList.remove("hidden");
+          }, 450);
         }
       }, 3050);
     })();
