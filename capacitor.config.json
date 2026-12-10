@@ -1,6 +1,6 @@
 {
   "appId": "com.orbit.game",
-  "appName": "Orbit",
+  "appName": "Zero Orbit",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
