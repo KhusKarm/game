@@ -9,5 +9,10 @@
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false,
     "backgroundColor": "#050507"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
   }
 }
