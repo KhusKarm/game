@@ -1508,10 +1508,12 @@
       let activeRotDir = 0;
       let revivedThisRun = false;
 
-      // --- AdMob Rewarded Ad Integration (Indus Appstore Monetization) ---
-      // Replace with your real AdMob Rewarded Ad Unit ID before publishing
+      // --- AdMob Monetization (Rewarded Continue + Frequency-Capped Interstitial) ---
       const ADMOB_REWARDED_ID = "ca-app-pub-4277402889334233/8959699322";
+      const ADMOB_INTERSTITIAL_ID = "ca-app-pub-4277402889334233/2283745804";
       let admobReady = false;
+      let gameOverCount = 0;
+      let lastInterstitialAt = 0;
 
       async function initAdMob() {
         try {
@@ -1565,6 +1567,19 @@
         ensureAudio();
         showRewardedContinue();
       });
+
+      async function maybeShowInterstitial() {
+        const now = Date.now();
+        if (gameOverCount < 3 || now - lastInterstitialAt < 60000) return;
+        const AdMob = window.Capacitor?.Plugins?.AdMob;
+        if (!AdMob || !admobReady) return;
+        try {
+          await AdMob.prepareInterstitial({ adId: ADMOB_INTERSTITIAL_ID });
+          await AdMob.showInterstitial();
+          gameOverCount = 0;
+          lastInterstitialAt = Date.now();
+        } catch (_) {}
+      }
 
       let objects = [];
       let particles = [];
@@ -1802,8 +1817,9 @@
         ensureAudio();
         startGame("endless");
       });
-      restartBtn.addEventListener("click", () => {
+      restartBtn.addEventListener("click", async () => {
         ensureAudio();
+        await maybeShowInterstitial();
         startGame(gameMode, storyStage);
       });
       gameoverMenuBtn.addEventListener("click", exitToMenu);
@@ -1836,6 +1852,7 @@
 
         if (hp <= 0) {
           state = "gameover";
+          gameOverCount += 1;
           if (musicMaster && audioCtx) {
             musicMaster.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.35);
           }
