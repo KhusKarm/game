@@ -185,42 +185,115 @@
       text-align: left;
     }
 
-    #settings-overlay { touch-action: pan-y; }
+    #settings-overlay {
+      touch-action: pan-y;
+      padding: 28px 0 30px;
+      justify-content: space-between;
+    }
     .settings-viewport {
       width: 100%;
-      max-width: 320px;
+      flex: 1;
       overflow: hidden;
-      margin: 22px 0 8px;
+      margin: 10px 0 4px;
       touch-action: pan-y;
+      display: flex;
+      align-items: stretch;
     }
 
     .settings-track {
       display: flex;
+      width: 100%;
+      height: 100%;
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
     }
 
     .settings-page {
       min-width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 22px;
+    }
+
+    .setting-card-full {
+      width: 100%;
+      height: 100%;
+      max-height: 360px;
+      padding: 28px 20px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding: 6px 2px;
-      text-align: left;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .setting-card-full .setting-cat {
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #a1a1aa;
+    }
+
+    .setting-card-full .setting-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .setting-desc {
+      font-size: 13px;
+      color: #a1a1aa;
+      line-height: 1.45;
+      max-width: 240px;
+    }
+
+    .setting-card-full .toggle-btn {
+      margin-top: 8px;
+      padding: 13px 44px;
+      font-size: 15px;
+      font-weight: 800;
+      border-radius: 999px;
+      min-width: 140px;
+    }
+
+    .settings-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin: 8px 0 14px;
+    }
+
+    .settings-arrow {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #d4d4d8;
+      font-size: 16px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
     }
 
     .settings-swipe-hint {
       font-size: 11px;
       color: #71717a;
       letter-spacing: 0.5px;
-      margin-top: 6px;
     }
 
     .settings-dots {
       display: flex;
       gap: 6px;
       justify-content: center;
-      margin: 12px 0 18px;
     }
 
     .settings-dot {
@@ -1089,59 +1162,58 @@
       <div class="settings-viewport" id="settings-viewport">
         <div class="settings-track" id="settings-track">
           <div class="settings-page">
-            <div class="setting-row">
-              <div class="setting-meta">
-                <span class="setting-cat">Audio</span>
-                <span class="setting-title">Music</span>
-              </div>
+            <div class="setting-card-full">
+              <span class="setting-cat">Audio</span>
+              <span class="setting-title">Music</span>
+              <p class="setting-desc">Play ambient synth music during menus and gameplay.</p>
               <button class="toggle-btn on" id="toggle-music-btn">ON</button>
             </div>
           </div>
           <div class="settings-page">
-            <div class="setting-row">
-              <div class="setting-meta">
-                <span class="setting-cat">Video</span>
-                <span class="setting-title">Background Effects</span>
-              </div>
+            <div class="setting-card-full">
+              <span class="setting-cat">Video</span>
+              <span class="setting-title">Background Effects</span>
+              <p class="setting-desc">Animated stars, streaks, and drifting geometry behind the orbit.</p>
               <button class="toggle-btn on" id="toggle-bg-btn">ON</button>
             </div>
           </div>
           <div class="settings-page">
-            <div class="setting-row">
-              <div class="setting-meta">
-                <span class="setting-cat">Controls</span>
-                <span class="setting-title">Invert Controls</span>
-              </div>
+            <div class="setting-card-full">
+              <span class="setting-cat">Controls</span>
+              <span class="setting-title">Invert Controls</span>
+              <p class="setting-desc">Reverse left and right rotation directions in real time.</p>
               <button class="toggle-btn" id="toggle-invert-btn">OFF</button>
             </div>
           </div>
           <div class="settings-page">
-            <div class="setting-row">
-              <div class="setting-meta">
-                <span class="setting-cat">Controls</span>
-                <span class="setting-title">Math Challenge (Infinity)</span>
-              </div>
+            <div class="setting-card-full">
+              <span class="setting-cat">Controls</span>
+              <span class="setting-title">Math Challenge</span>
+              <p class="setting-desc">Add vanishing memory math gates inside Infinity mode.</p>
               <button class="toggle-btn" id="toggle-math-btn">OFF</button>
             </div>
           </div>
           <div class="settings-page">
-            <div class="setting-row">
-              <div class="setting-meta">
-                <span class="setting-cat">Support</span>
-                <span class="setting-title">Help, FAQs &amp; Contact</span>
-              </div>
+            <div class="setting-card-full">
+              <span class="setting-cat">Support</span>
+              <span class="setting-title">Help &amp; FAQs</span>
+              <p class="setting-desc">Gameplay guide, troubleshooting tips, and contact email.</p>
               <button class="toggle-btn" id="open-support-btn">Open</button>
             </div>
           </div>
         </div>
       </div>
-      <div class="settings-swipe-hint">‹ Slide screen to switch ›</div>
-      <div class="settings-dots" id="settings-dots">
-        <span class="settings-dot active"></span>
-        <span class="settings-dot"></span>
-        <span class="settings-dot"></span>
-        <span class="settings-dot"></span>
-        <span class="settings-dot"></span>
+      <div class="settings-swipe-hint">‹ Slide screen left or right ›</div>
+      <div class="settings-nav-row">
+        <button class="settings-arrow" id="settings-prev-btn" aria-label="Previous">‹</button>
+        <div class="settings-dots" id="settings-dots">
+          <span class="settings-dot active"></span>
+          <span class="settings-dot"></span>
+          <span class="settings-dot"></span>
+          <span class="settings-dot"></span>
+          <span class="settings-dot"></span>
+        </div>
+        <button class="settings-arrow" id="settings-next-btn" aria-label="Next">›</button>
       </div>
       <button class="play-btn" id="settings-back-btn">Done</button>
     </div>
@@ -1477,30 +1549,51 @@
         settingsOverlay.classList.remove("hidden");
       }
 
-      // Swipeable Settings Carousel (one option at a time; swipe anywhere on Settings screen)
+      // Full-Screen Mobile Swipeable Settings Carousel
       const settingsDots = Array.from(document.querySelectorAll(".settings-dot"));
       const settingsTrack = document.getElementById("settings-track");
+      const settingsPrevBtn = document.getElementById("settings-prev-btn");
+      const settingsNextBtn = document.getElementById("settings-next-btn");
       let activeSettingsTab = 0;
 
       function setSettingsTab(idx) {
         activeSettingsTab = Math.max(0, Math.min(settingsDots.length - 1, idx));
+        settingsTrack.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
         settingsTrack.style.transform = `translateX(-${activeSettingsTab * 100}%)`;
         settingsDots.forEach((dot, i) => dot.classList.toggle("active", i === activeSettingsTab));
       }
 
+      settingsPrevBtn.addEventListener("click", () => setSettingsTab(activeSettingsTab - 1));
+      settingsNextBtn.addEventListener("click", () => setSettingsTab(activeSettingsTab + 1));
+
       let swipeStartX = null;
+      let swipeDx = 0;
       settingsOverlay.addEventListener("pointerdown", (e) => {
         if (e.target.closest("button")) return;
         swipeStartX = e.clientX;
+        swipeDx = 0;
+        settingsTrack.style.transition = "none";
       });
-      settingsOverlay.addEventListener("pointerup", (e) => {
+      settingsOverlay.addEventListener("pointermove", (e) => {
         if (swipeStartX === null) return;
-        const dx = e.clientX - swipeStartX;
-        swipeStartX = null;
-        if (Math.abs(dx) > 28) {
-          setSettingsTab(dx < 0 ? activeSettingsTab + 1 : activeSettingsTab - 1);
-        }
+        swipeDx = e.clientX - swipeStartX;
+        const w = settingsOverlay.clientWidth || 360;
+        const pct = (swipeDx / w) * 100;
+        settingsTrack.style.transform = `translateX(calc(-${activeSettingsTab * 100}% + ${pct}%))`;
       });
+      function finishSettingsSwipe() {
+        if (swipeStartX === null) return;
+        const dx = swipeDx;
+        swipeStartX = null;
+        swipeDx = 0;
+        if (Math.abs(dx) > 35) {
+          setSettingsTab(dx < 0 ? activeSettingsTab + 1 : activeSettingsTab - 1);
+        } else {
+          setSettingsTab(activeSettingsTab);
+        }
+      }
+      settingsOverlay.addEventListener("pointerup", finishSettingsSwipe);
+      settingsOverlay.addEventListener("pointercancel", finishSettingsSwipe);
 
       menuSettingsBtn.addEventListener("click", () => openSettings("start"));
       pauseSettingsBtn.addEventListener("click", () => openSettings("pause"));
