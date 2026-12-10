@@ -1540,6 +1540,9 @@
         hp = 1;
         invulnTimer = 2.0;
         objects = [];
+        // Rewind to the previous wave so reviving replays it instead of ending the level
+        waveInPart = Math.max(0, waveInPart - 1);
+        waveCooldown = 0.7;
         state = "playing";
         gameoverOverlay.classList.add("hidden");
         pauseBtn.classList.remove("hidden");
@@ -1898,8 +1901,8 @@
           : (part === 1 ? ["circle"] : part === 2 ? ["circle", "triangle"] : part === 3 ? ["circle", "triangle", "square"] : ["circle", "triangle", "square", "poly"]);
         const bombShape = lvlCfg ? lvlCfg.bombShape : (part >= 4 && Math.random() < 0.45 ? "rect" : "cross");
 
-        // Drop a Green Heart (+0.5 life) in Part/Level 2+ when below max HP
-        if (part >= 2 && hp < 3 && waveInPart === 3) {
+        // From Part/Level 2 onward, drop Green Hearts (+1 life) when below max HP
+        if (part >= 2 && hp < 3 && (waveInPart === 2 || (waveInPart === 4 && Math.random() < 0.65))) {
           const theta = -Math.PI * (0.25 + Math.random() * 0.5);
           objects.push({
             type: "life",
@@ -2227,9 +2230,9 @@
                 o.hit = true;
 
                 if (o.type === "life") {
-                  hp = Math.min(3, hp + 0.5);
+                  hp = Math.min(3, hp + 1);
                   spawnBurst(o.x, o.y, "#22c55e", 14, 170);
-                  addFloatText(o.x, o.y - 10, "+½ LIFE", "#22c55e");
+                  addFloatText(o.x, o.y - 10, "+1 LIFE", "#22c55e");
                   playTone(660, 0.16, "triangle", 0.08, 880);
                   objects.splice(i, 1);
                   continue;
