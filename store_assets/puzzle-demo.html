@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zero Orbit — 4-Puzzle Mode Sample</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #07080c;
+      color: #f4f4f5;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+    }
+    .bar {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
+      font-size: 12px; color: #9ca3af;
+    }
+    .btn {
+      background: #181a24; color: #d4d4d8; border: 1px solid rgba(255,255,255,0.16);
+      padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 12px; cursor: pointer;
+    }
+    .btn.active { background: linear-gradient(135deg, #ef4444, #3b82f6); color: #fff; border-color: transparent; }
+    .btn:hover { background: #262938; }
+    .stage-wrap {
+      position: relative;
+      height: min(80vh, 780px);
+      aspect-ratio: 9 / 16;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.12);
+      background: #050508;
+      touch-action: none;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <button class="btn" id="autoBtn">🤖 Auto-Test: OFF</button>
+    <button class="btn" data-p="random">🎲 Random</button>
+    <button class="btn" data-p="0">1 · Impulse Filter</button>
+    <button class="btn" data-p="1">2 · Memory + Math</button>
+    <button class="btn" data-p="2">3 · Duet Dodge</button>
+    <button class="btn" data-p="3">4 · Math Sprint</button>
+    <span>(<b>← / →</b> or Hold Left/Right)</span>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="c" width="540" height="960"></canvas>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const W = 540, H = 960;
+    const CX = W / 2, CY = H * 0.66, BASE_R = 112;
+    let R = BASE_R;
+    const BASE_ARC_SPAN = Math.PI * 0.54;
+    let ARC_SPAN = BASE_ARC_SPAN;
+
+    const btns = Array.from(document.querySelectorAll(".btn[data-p]"));
+    const autoBtn = document.getElementById("autoBtn");
+    let autoBot = false;
+    autoBtn.onclick = () => {
+      autoBot = !autoBot;
+      autoBtn.textContent = autoBot ? "🤖 Auto-Test: ON" : "🤖 Auto-Test: OFF";
+      autoBtn.classList.toggle("active", autoBot);
+    };
+    const keys = { left: false, right: false };
+    let pointerDir = 0;
+
+    window.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft" || e.key === "a") keys.left = true;
+      if (e.key === "ArrowRight" || e.key === "d") keys.right = true;
+      if (e.key === " " || e.key === "Enter") {
+        if (state === "fail") startPuzzle(currentType);
+        else if (state === "clear") startPuzzle();
+      }
+    });
+    window.addEventListener("keyup", e => {
+      if (e.key === "ArrowLeft" || e.key === "a") keys.left = false;
+      if (e.key === "ArrowRight" || e.key === "d") keys.right = false;
+    });
+    canvas.addEventListener("pointerdown", e => {
+      if (state === "fail") { startPuzzle(currentType); return; }
+      if (state === "clear") { startPuzzle(); return; }
+      const rect = canvas.getBoundingClientRect();
+      pointerDir = (e.clientX - rect.left < rect.width / 2) ? -1 : 1;
+    });
+    window.addEventListener("pointerup", () => { pointerDir = 0; });
+
+    btns.forEach(b => b.addEventListener("click", () => {
+      const p = b.dataset.p;
+      if (p === "random") startPuzzle();
+      else startPuzzle(Number(p));
+    }));
+
+    let audioCtx = null;
+    function sfx(freq, dur, type = "sine", vol = 0.14, slide = null) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const t = audioCtx.currentTime;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur);
+    }
+
+    const stars = Array.from({ length: 55 }, () => ({
+      x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 1.8, s: 40 + Math.random() * 90
+    }));
+
+    // state: "rule" -> "playing" -> "clear" | "fail"
+    let state = "rule";
+    let currentType = -1;
+    let streak = 0;
+    let ruleTimer = 2.4;
+    let angle = -Math.PI / 2, angVel = 0;
+    let items = [], particles = [], floats = [];
+    let ruleTitle = "", ruleLines = [], ruleColor = "#60a5fa";
+    let goalNeed = 0, goalDone = 0;
+    let shake = 0, flash = 0;
+
+    // Memory + Math interference state (Puzzle 2)
+    // phase: "showPattern" -> "math1" -> "math2" -> "rebuild0..2"
+    let memPhase = "";
+    let memPattern = []; // [{team, shape}, ...] length 3
+    let memStepIdx = 0;
+    let memBannerText = "";
+    let memTimer = 0;
+    let activeMathQ = null;
+    let mathPrompt = "";
+    let mathPromptTimer = 0;
+    let mathPendingQ = null;
+    let mathSprintLeft = 0;
+
+    function normDiff(a, b) {
+      return Math.atan2(Math.sin(a - b), Math.cos(a - b));
+    }
+
+    function addBurst(x, y, col) {
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        const s = 70 + Math.random() * 150;
+        particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45, col });
+      }
+    }
+
+    function failPuzzle(msg, x = CX, y = CY) {
+      if (state !== "playing") return;
+      state = "fail";
+      streak = 0;
+      shake = 0.28; flash = 0.35;
+      floats.push({ x, y, txt: msg, col: "#f87171", life: 1.0 });
+      sfx(150, 0.28, "sawtooth", 0.22, 48);
+    }
+
+    function clearPuzzle() {
+      if (state !== "playing") return;
+      state = "clear";
+      streak += 1;
+      sfx(523, 0.25, "triangle", 0.18, 1046);
+      addBurst(CX, CY, "#22c55e");
+      if (autoBot) setTimeout(() => { if (state === "clear" && autoBot) startPuzzle(currentType === 2 ? 2 : null); }, 900);
+    }
+
+    function getAutoBotDir() {
+      let target = null;
+      let bestY = -Infinity;
+      for (const it of items) {
+        const topEdge = it.kind === "block" ? it.y - it.h / 2 : it.y;
+        if (topEdge < CY + R + 16 && it.y > bestY) {
+          bestY = it.y;
+          target = it;
+        }
+      }
+      if (!target) return 0;
+
+      let desired = angle;
+      if (target.kind === "block") {
+        const isCenter = Math.abs(target.x - CX) < 25;
+        desired = isCenter ? 0 : Math.PI / 2;
+      } else if (target.kind === "mathOrb" || target.kind === "memRebuild") {
+        const dx = Math.max(-0.92, Math.min(0.92, (target.x - CX) / R));
+        const hitA = -Math.acos(dx);
+        desired = target.correct ? hitA : 0;
+      } else if (target.kind === "orb") {
+        if (target.forbid) {
+          desired = 0;
+        } else {
+          const dx = Math.max(-0.92, Math.min(0.92, (target.x - CX) / R));
+          const hitA = -Math.acos(dx);
+          desired = target.team === "red" ? hitA : hitA - Math.PI;
+        }
+      }
+      const diff = normDiff(desired, angle);
+      if (Math.abs(diff) < 0.05) return 0;
+      return diff > 0 ? 1 : -1;
+    }
+
+    function makeMathQ() {
+      const op = ["+", "-", "×", "÷"][Math.floor(Math.random() * 4)];
+      let a, b, ans;
+      if (op === "+") { a = 5 + Math.floor(Math.random() * 16); b = 4 + Math.floor(Math.random() * 14); ans = a + b; }
+      else if (op === "-") { a = 12 + Math.floor(Math.random() * 18); b = 3 + Math.floor(Math.random() * (a - 4)); ans = a - b; }
+      else if (op === "×") { a = 3 + Math.floor(Math.random() * 7); b = 3 + Math.floor(Math.random() * 7); ans = a * b; }
+      else { b = 2 + Math.floor(Math.random() * 7); ans = 2 + Math.floor(Math.random() * 8); a = b * ans; }
+      const d = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 4));
+      let wrong = Math.max(1, ans + d);
+      if (wrong === ans) wrong = ans + 2;
+      return { prompt: `${a} ${op} ${b} = ?`, ans, wrong };
+    }
+
+    function dropStaggeredMath(q, vy = 195) {
+      const ansFirst = Math.random() < 0.5;
+      const xOff = (Math.random() < 0.5 ? -1 : 1) * 26;
+      items.push(
+        { kind: "mathOrb", val: q.ans,   correct: true,  x: CX + xOff, y: ansFirst ? -45 : -255, vy, r: 22 },
+        { kind: "mathOrb", val: q.wrong, correct: false, x: CX - xOff, y: ansFirst ? -255 : -45, vy, r: 22 }
+      );
+    }
+
+    function dropPatternChoiceStep(stepIdx) {
+      const target = memPattern[stepIdx];
+      // Build a distinct decoy (different team OR different shape)
+      const decoyTeam = target.team === "red" ? "blue" : "red";
+      const shapes = ["circle", "triangle", "square"].filter(s => s !== target.shape);
+      const decoyShape = shapes[Math.floor(Math.random() * shapes.length)];
+      const ansFirst = Math.random() < 0.5;
+      const xOff = (Math.random() < 0.5 ? -1 : 1) * 24;
+      memBannerText = `CATCH STEP ${stepIdx + 1} OF ${memPattern.length}`;
+      items.push(
+        { kind: "memRebuild", team: target.team, shape: target.shape, correct: true,  x: CX + xOff, y: ansFirst ? -45 : -250, vy: 175, r: 19 },
+        { kind: "memRebuild", team: decoyTeam,   shape: decoyShape,   correct: false, x: CX - xOff, y: ansFirst ? -250 : -45, vy: 175, r: 19 }
+      );
+    }
+
+    function triggerMathFlash(q, dur = 1.45) {
+      mathPrompt = q.prompt;
+      mathPromptTimer = dur;
+      mathPendingQ = q;
+    }
+
+    function startPuzzle(forcedType = null) {
+      let type;
+      if (forcedType !== null) type = forcedType;
+      else {
+        const pool = [0, 1, 2, 3].filter(t => t !== currentType);
+        type = pool[Math.floor(Math.random() * pool.length)];
+      }
+      currentType = type;
+      R = (type === 2) ? 148 : BASE_R;
+      ARC_SPAN = (type === 2) ? Math.PI * 0.20 : BASE_ARC_SPAN;
+      btns.forEach(b => b.classList.toggle("active", b.dataset.p === String(type)));
+
+      state = "rule";
+      ruleTimer = 2.4;
+      angle = -Math.PI / 2; angVel = 0;
+      items = []; particles = []; floats = [];
+      memPhase = ""; memPattern = []; memStepIdx = 0; memBannerText = ""; memTimer = 0;
+      mathPrompt = ""; mathPromptTimer = 0; mathPendingQ = null; mathSprintLeft = 0;
+      goalNeed = 0; goalDone = 0; shake = 0; flash = 0;
+
+      if (type === 0) {
+        // 1 · IMPULSE FILTER
+        ruleTitle = "1 · IMPULSE FILTER";
+        ruleColor = "#f59e0b";
+        const variant = Math.floor(Math.random() * 3);
+        const vy = 165;
+        let defs = [];
+        if (variant === 0) {
+          ruleLines = ["CATCH TRIANGLES ONLY!", "Let Circles pass through the open gaps.", "Wrong shape = instant fail!"];
+          defs = [
+            { team: "red",  shape: "circle",   forbid: true },
+            { team: "blue", shape: "triangle", forbid: false },
+            { team: "blue", shape: "circle",   forbid: true },
+            { team: "red",  shape: "triangle", forbid: false }
+          ];
+        } else if (variant === 1) {
+          ruleLines = ["CATCH SQUARES ONLY!", "Dodge Circles & Triangles through gaps.", "Watch shapes AND colors!"];
+          defs = [
+            { team: "blue", shape: "triangle", forbid: true },
+            { team: "red",  shape: "square",   forbid: false },
+            { team: "red",  shape: "circle",   forbid: true },
+            { team: "blue", shape: "square",   forbid: false }
+          ];
+        } else {
+          const onlyRed = Math.random() < 0.5;
+          ruleLines = [
+            onlyRed ? "CATCH RED ORBS ONLY!" : "CATCH BLUE ORBS ONLY!",
+            onlyRed ? "Let ALL Blue orbs pass through gaps." : "Let ALL Red orbs pass through gaps.",
+            "Don't touch the forbidden color!"
+          ];
+          defs = [
+            { team: "red",  shape: "circle", forbid: !onlyRed },
+            { team: "blue", shape: "circle", forbid: onlyRed },
+            { team: "red",  shape: "square", forbid: !onlyRed },
+            { team: "blue", shape: "square", forbid: onlyRed }
+          ];
+        }
+        defs.sort(() => Math.random() - 0.5);
+        defs.forEach((d, idx) => {
+          const laneX = d.forbid ? (Math.random() * 2 - 1) * 32 : (idx % 2 === 0 ? -1 : 1) * (92 + Math.random() * 14);
+          items.push({ kind: "orb", team: d.team, shape: d.shape, x: CX + laneX, y: -50 - idx * 185, vy, r: 16, required: !d.forbid, forbid: d.forbid });
+          if (!d.forbid) goalNeed++;
+        });
+      } else if (type === 1) {
+        // 2 · MEMORY PATTERN + 2 DISTRACTOR MATH QUESTIONS -> REBUILD PATTERN!
+        ruleTitle = "2 · MEMORY + MATH TRAP";
+        ruleColor = "#a855f7";
+        ruleLines = [
+          "1) Memorize the 3-shape pattern.",
+          "2) Solve 2 quick Math distractions.",
+          "3) Rebuild the original pattern in order!"
+        ];
+        const shapesPool = ["circle", "triangle", "square"];
+        memPattern = Array.from({ length: 3 }, () => ({
+          team: Math.random() < 0.5 ? "red" : "blue",
+          shape: shapesPool[Math.floor(Math.random() * shapesPool.length)]
+        }));
+        memPhase = "showPattern";
+        memTimer = 2.6;
+        goalNeed = 5; // 2 math + 3 rebuild steps
+      } else if (type === 2) {
+        // 3 · DUET-STYLE GAUNTLET (Big Squares & Rectangles — pure rotation dodge!)
+        ruleTitle = "3 · DUET DODGE (10x)";
+        ruleColor = "#3b82f6";
+        ruleLines = [
+          "10-block endurance gauntlet!",
+          "CENTER cubes → rotate HORIZONTAL.",
+          "SIDE walls → rotate VERTICAL!"
+        ];
+        const vy = 175;
+        const pattern = ["center", "left", "right", "center", "right", "left", "center", "left", "center", "right"];
+        pattern.forEach((p, idx) => {
+          const y = -60 - idx * 460;
+          if (p === "center") items.push({ kind: "block", x: CX, y, w: 80, h: 60, vy });
+          else if (p === "left") items.push({ kind: "block", x: CX - 172, y, w: 200, h: 36, vy });
+          else items.push({ kind: "block", x: CX + 172, y, w: 200, h: 36, vy });
+        });
+        goalNeed = pattern.length;
+      } else {
+        // 4 · CONTINUOUS MATH SPRINT (Solve 3 math questions continuously!)
+        ruleTitle = "4 · MATH SPRINT (3/3)";
+        ruleColor = "#22c55e";
+        ruleLines = [
+          "Continuous rapid math challenge!",
+          "Read the equation before it vanishes,",
+          "then catch 3 right answers in a row!"
+        ];
+        mathSprintLeft = 3;
+        goalNeed = 3;
+        triggerMathFlash(makeMathQ(), 1.5);
+      }
+    }
+
+    // Check rectangle vs Red & Blue orbit arcs (5 sample points per arc + both ball centers)
+    function rectHitsOrbit(bx, by, bw, bh) {
+      const left = bx - bw / 2, right = bx + bw / 2;
+      const top = by - bh / 2, bottom = by + bh / 2;
+      const pad = 9; // arc thickness/ball radius
+      const sampleAngles = [];
+      for (const base of [angle, angle + Math.PI]) {
+        for (let s = -2; s <= 2; s++) sampleAngles.push(base + (s / 2) * (ARC_SPAN / 2));
+      }
+      for (const a of sampleAngles) {
+        const px = CX + Math.cos(a) * R;
+        const py = CY + Math.sin(a) * R;
+        if (px + pad >= left && px - pad <= right && py + pad >= top && py - pad <= bottom) {
+          return { x: px, y: py };
+        }
+      }
+      return null;
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      if (state === "rule") {
+        ruleTimer -= dt;
+        if (ruleTimer <= 0) {
+          state = "playing";
+          sfx(660, 0.12, "triangle", 0.12, 880);
+        }
+      } else if (state === "playing") {
+        let dir = pointerDir;
+        if (keys.left && !keys.right) dir = -1;
+        else if (keys.right && !keys.left) dir = 1;
+        else if (autoBot) dir = getAutoBotDir();
+        angVel += (dir * 4.7 - angVel) * Math.min(1, dt * 16);
+        angle += angVel * dt;
+
+        if (shake > 0) shake -= dt;
+        if (flash > 0) flash -= dt;
+
+        // Puzzle 2: Memory + Math state machine
+        if (currentType === 1 && memPhase === "showPattern") {
+          memTimer -= dt;
+          if (memTimer <= 0) {
+            memPhase = "math1";
+            memBannerText = "DISTRACTION MATH 1/2!";
+            triggerMathFlash(makeMathQ(), 1.45);
+          }
+        }
+
+        // Handle vanishing math prompt countdown (used in Puzzle 2 & Puzzle 4)
+        if (mathPromptTimer > 0) {
+          mathPromptTimer = Math.max(0, mathPromptTimer - dt);
+          if (mathPromptTimer === 0 && mathPendingQ) {
+            const q = mathPendingQ;
+            mathPendingQ = null;
+            dropStaggeredMath(q, currentType === 3 ? 205 : 190);
+          }
+        }
+
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.y += it.vy * dt;
+
+          if (it.kind === "block") {
+            const hit = rectHitsOrbit(it.x, it.y, it.w, it.h);
+            if (hit) {
+              failPuzzle("CRUSHED!", hit.x, hit.y);
+              break;
+            }
+            if (!it.passed && it.y - it.h / 2 > CY + R + 12) {
+              it.passed = true;
+              goalDone++;
+              sfx(680, 0.08, "sine", 0.1, 880);
+              floats.push({ x: CX, y: CY - R - 20, txt: `DODGED ${goalDone}/${goalNeed}`, col: "#60a5fa", life: 0.7 });
+            }
+            if (it.y - it.h / 2 > H + 40) items.splice(i, 1);
+            continue;
+          }
+
+          const dx = it.x - CX, dy = it.y - CY;
+          const dist = Math.hypot(dx, dy);
+          if (Math.abs(dist - R) < it.r + 10) {
+            const hitA = Math.atan2(dy, dx);
+            const onRed  = Math.abs(normDiff(hitA, angle)) < ARC_SPAN / 2 + 0.15;
+            const onBlue = Math.abs(normDiff(hitA, angle + Math.PI)) < ARC_SPAN / 2 + 0.15;
+
+            if (onRed || onBlue) {
+              if (it.kind === "mathOrb") {
+                if (it.correct) {
+                  goalDone++;
+                  sfx(660, 0.12, "triangle", 0.16, 1046);
+                  addBurst(it.x, it.y, "#fde047");
+                  floats.push({ x: it.x, y: it.y - 20, txt: "CORRECT!", col: "#fde047", life: 0.8 });
+                  items = [];
+                  if (currentType === 1) {
+                    if (memPhase === "math1") {
+                      memPhase = "math2";
+                      memBannerText = "DISTRACTION MATH 2/2!";
+                      triggerMathFlash(makeMathQ(), 1.45);
+                    } else if (memPhase === "math2") {
+                      memPhase = "rebuild";
+                      memStepIdx = 0;
+                      dropPatternChoiceStep(0);
+                    }
+                  } else if (currentType === 3) {
+                    mathSprintLeft--;
+                    if (mathSprintLeft > 0) triggerMathFlash(makeMathQ(), 1.45);
+                    else clearPuzzle();
+                  }
+                  break;
+                } else {
+                  failPuzzle("WRONG ANSWER!", it.x, it.y);
+                  items = [];
+                  break;
+                }
+              }
+
+              if (it.kind === "memRebuild") {
+                if (it.correct) {
+                  goalDone++;
+                  sfx(it.team === "red" ? 580 : 720, 0.11, "sine", 0.15, 940);
+                  addBurst(it.x, it.y, it.team === "red" ? "#ef4444" : "#3b82f6");
+                  floats.push({ x: it.x, y: it.y - 18, txt: `STEP ${memStepIdx + 1}/3`, col: "#22c55e", life: 0.75 });
+                  items = [];
+                  memStepIdx++;
+                  if (memStepIdx < memPattern.length) dropPatternChoiceStep(memStepIdx);
+                  else clearPuzzle();
+                  break;
+                } else {
+                  failPuzzle("WRONG PATTERN!", it.x, it.y);
+                  items = [];
+                  break;
+                }
+              }
+
+              if (it.forbid) {
+                failPuzzle("FORBIDDEN SHAPE!", it.x, it.y);
+                items.splice(i, 1);
+                continue;
+              }
+
+              const matched = (it.team === "red" && onRed) || (it.team === "blue" && onBlue);
+              if (matched) {
+                goalDone++;
+                sfx(it.team === "red" ? 580 : 720, 0.1, "sine", 0.14, 940);
+                addBurst(it.x, it.y, it.team === "red" ? "#ef4444" : "#3b82f6");
+                floats.push({ x: it.x, y: it.y - 16, txt: `${goalDone}/${goalNeed}`, col: "#fff", life: 0.7 });
+              } else {
+                failPuzzle("WRONG ARC!", it.x, it.y);
+              }
+              items.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (it.y > H + 40) {
+            if (it.required) failPuzzle("MISSED TARGET!", it.x, CY);
+            if (it.kind === "mathOrb" && it.correct) failPuzzle("MISSED MATH!", it.x, CY);
+            if (it.kind === "memRebuild" && it.correct) failPuzzle("MISSED STEP!", it.x, CY);
+            items.splice(i, 1);
+          }
+        }
+
+        if (state === "playing" && (currentType === 0 || currentType === 2) && items.length === 0 && goalDone >= goalNeed) {
+          clearPuzzle();
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = floats.length - 1; i >= 0; i--) {
+        const f = floats[i];
+        f.y -= 45 * dt; f.life -= dt;
+        if (f.life <= 0) floats.splice(i, 1);
+      }
+
+      // Draw
+      ctx.fillStyle = "#05060b";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(255,255,255,0.4)";
+      stars.forEach(st => {
+        st.y = (st.y + st.s * dt) % H;
+        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const sx = shake > 0 ? (Math.random() - 0.5) * 14 : 0;
+      const sy = shake > 0 ? (Math.random() - 0.5) * 14 : 0;
+      ctx.save();
+      ctx.translate(sx, sy);
+
+      // Ring + Arcs
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.lineCap = "round"; ctx.lineWidth = 11;
+      ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 18; ctx.strokeStyle = "#ef4444";
+      ctx.beginPath(); ctx.arc(CX, CY, R, angle - ARC_SPAN / 2, angle + ARC_SPAN / 2); ctx.stroke();
+      ctx.shadowColor = "#3b82f6"; ctx.shadowBlur = 18; ctx.strokeStyle = "#3b82f6";
+      ctx.beginPath(); ctx.arc(CX, CY, R, angle + Math.PI - ARC_SPAN / 2, angle + Math.PI + ARC_SPAN / 2); ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      [[angle, "#ef4444"], [angle + Math.PI, "#3b82f6"]].forEach(([a, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(CX + Math.cos(a) * R, CY + Math.sin(a) * R, 15, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Items
+      if (state !== "rule") {
+        items.forEach(it => {
+          ctx.save();
+          ctx.translate(it.x, it.y);
+          if (it.kind === "block") {
+            ctx.fillStyle = "#181a24";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 3;
+            ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.roundRect(-it.w / 2, -it.h / 2, it.w, it.h, 8); ctx.fill(); ctx.stroke();
+          } else if (it.kind === "mathOrb") {
+            ctx.shadowColor = "#fde047"; ctx.shadowBlur = 14;
+            ctx.fillStyle = "#18181b";
+            ctx.beginPath(); ctx.arc(0, 0, it.r, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0; ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3; ctx.stroke();
+            ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.font = "900 20px system-ui, sans-serif";
+            ctx.fillText(String(it.val), 0, 1);
+          } else {
+            const col = it.team === "red" ? "#ef4444" : "#3b82f6";
+            ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fillStyle = col;
+            if (it.shape === "triangle") {
+              ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(16, 14); ctx.lineTo(-16, 14); ctx.closePath(); ctx.fill();
+            } else if (it.shape === "square") {
+              ctx.fillRect(-15, -15, 30, 30);
+            } else {
+              ctx.beginPath(); ctx.arc(0, 0, it.r, 0, Math.PI * 2); ctx.fill();
+            }
+            if (it.kind === "memRebuild") {
+              ctx.shadowBlur = 0; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+            }
+          }
+          ctx.restore();
+        });
+      }
+
+      // Puzzle 2: Initial 3-shape pattern flash
+      if (state === "playing" && currentType === 1 && memPhase === "showPattern") {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, memTimer / 0.4);
+        ctx.fillStyle = "rgba(0,0,0,0.82)";
+        ctx.beginPath(); ctx.roundRect(CX - 180, 145, 360, 110, 18); ctx.fill();
+        ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = "#e9d5ff"; ctx.textAlign = "center";
+        ctx.font = "800 14px system-ui, sans-serif";
+        ctx.fillText("MEMORIZE THIS ORDER (1 → 2 → 3)", CX, 173);
+        memPattern.forEach((p, idx) => {
+          const px = CX - 80 + idx * 80, py = 216;
+          ctx.save(); ctx.translate(px, py);
+          ctx.fillStyle = p.team === "red" ? "#ef4444" : "#3b82f6";
+          if (p.shape === "triangle") {
+            ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(16, 14); ctx.lineTo(-16, 14); ctx.closePath(); ctx.fill();
+          } else if (p.shape === "square") {
+            ctx.fillRect(-15, -15, 30, 30);
+          } else {
+            ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+
+      // Vanishing Math Question Banner (Puzzle 2 & 4)
+      if (state === "playing" && mathPrompt && mathPromptTimer > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, mathPromptTimer / 0.35);
+        ctx.fillStyle = "rgba(0,0,0,0.78)";
+        ctx.beginPath(); ctx.roundRect(CX - 140, 140, 280, 70, 16); ctx.fill();
+        ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = "#fde047"; ctx.textAlign = "center";
+        ctx.font = "900 32px system-ui, sans-serif";
+        ctx.fillText(mathPrompt, CX, 186);
+        ctx.restore();
+      }
+
+      particles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life / 0.45);
+        ctx.fillStyle = p.col;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      floats.forEach(f => {
+        ctx.globalAlpha = Math.max(0, f.life);
+        ctx.fillStyle = f.col; ctx.textAlign = "center";
+        ctx.font = "900 22px system-ui, sans-serif";
+        ctx.fillText(f.txt, f.x, f.y);
+      });
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+
+      if (flash > 0) {
+        ctx.fillStyle = `rgba(239,68,68,${flash * 0.6})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Top HUD
+      ctx.save();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "left";
+      ctx.font = "800 18px system-ui, sans-serif";
+      ctx.fillText(`SOLVED: ${streak}`, 22, 42);
+      ctx.textAlign = "right";
+      ctx.fillStyle = ruleColor;
+      ctx.fillText(ruleTitle, W - 22, 42);
+      if (state === "playing") {
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#d4d4d8";
+        ctx.font = "700 13px system-ui, sans-serif";
+        const sub = currentType === 1 && memBannerText ? memBannerText : ruleLines[0];
+        ctx.fillText(sub, CX, 76);
+      }
+      ctx.restore();
+
+      // RULE CARD BEFORE EVERY PUZZLE
+      if (state === "rule") {
+        ctx.fillStyle = "rgba(5,6,11,0.86)";
+        ctx.fillRect(0, 0, W, H);
+        ctx.save();
+        ctx.fillStyle = "#11131c";
+        ctx.beginPath(); ctx.roundRect(40, 250, W - 80, 300, 22); ctx.fill();
+        ctx.strokeStyle = ruleColor; ctx.lineWidth = 2.5; ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = ruleColor;
+        ctx.font = "900 14px system-ui, sans-serif";
+        ctx.fillText("NEXT PUZZLE RULE", CX, 292);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 28px system-ui, sans-serif";
+        ctx.fillText(ruleTitle, CX, 336);
+
+        ctx.fillStyle = "#d4d4d8";
+        ctx.font = "600 16px system-ui, sans-serif";
+        ruleLines.forEach((line, i) => ctx.fillText(line, CX, 386 + i * 28));
+
+        ctx.fillStyle = "#fde047";
+        ctx.font = "900 26px system-ui, sans-serif";
+        ctx.fillText(`STARTS IN ${Math.ceil(ruleTimer)}...`, CX, 512);
+        ctx.restore();
+      }
+
+      if (state === "fail" || state === "clear") {
+        ctx.fillStyle = "rgba(0,0,0,0.78)";
+        ctx.fillRect(0, 0, W, H);
+        ctx.textAlign = "center";
+        ctx.fillStyle = state === "clear" ? "#22c55e" : "#ef4444";
+        ctx.font = "900 40px system-ui, sans-serif";
+        ctx.fillText(state === "clear" ? "PUZZLE SOLVED!" : "PUZZLE FAILED", CX, CY - 34);
+        ctx.fillStyle = "#93c5fd";
+        ctx.font = "800 22px system-ui, sans-serif";
+        ctx.fillText(`STREAK: ${streak}`, CX, CY + 8);
+        ctx.fillStyle = "#d4d4d8";
+        ctx.font = "700 17px system-ui, sans-serif";
+        ctx.fillText(state === "clear" ? "Click or Press Space for Next Puzzle" : "Click or Press Space to Retry", CX, CY + 52);
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    startPuzzle();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

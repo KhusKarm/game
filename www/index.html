@@ -2102,6 +2102,13 @@
       let angVel = 0;
       let score = 0;
       let bestScore = Number(localStorage.getItem("orbit_rb_best") || 0);
+
+      function getBestScoreKey() {
+        if (gameMode === "daily") return `orbit_daily_best_${dailyType}`;
+        if (gameMode === "endless" && settings.mathMode) return "orbit_rb_math_best";
+        if (gameMode === "story") return "orbit_story_best";
+        return "orbit_rb_best";
+      }
       let combo = 0;
       let maxCombo = 0;
       let hp = 3;
@@ -2291,9 +2298,11 @@
         clearInterval(mbTimerId);
         mbTimerId = null;
         mathBonusOverlay.classList.add("hidden");
+        const bKey = getBestScoreKey();
+        bestScore = Number(localStorage.getItem(bKey) || 0);
         if (score > bestScore) {
           bestScore = Math.floor(score);
-          localStorage.setItem("orbit_rb_best", bestScore);
+          localStorage.setItem(bKey, bestScore);
         }
         finalScoreEl.textContent = Math.floor(score);
         bestScoreEl.textContent = bestScore;
@@ -2756,6 +2765,10 @@
 
       let dailyFilterRule = "triangle";
       let dailyRuleLabel = "";
+      let dailyAlertTitle = "";
+      let dailyAlertSub = "";
+      let dailyAlertTimer = 0;
+      let dailySwitchStep = 0; // 0: none, 1: pre-switch warning, 2: new rule announcement
       let dailyMemPhase = "";
       let dailyMemPattern = [];
       let dailyMemTimer = 0;
@@ -2821,6 +2834,10 @@
         bonusEligibleCountedThisRun = false;
         dailyFilterRule = "triangle";
         dailyRuleLabel = "";
+        dailyAlertTitle = "";
+        dailyAlertSub = "";
+        dailyAlertTimer = 0;
+        dailySwitchStep = 0;
         dailyMemPhase = "";
         dailyMemPattern = [];
         dailyMemTimer = 0;
@@ -2835,6 +2852,7 @@
         angVel = 0;
         angleTrail = [];
         score = 0;
+        bestScore = Number(localStorage.getItem(getBestScoreKey()) || 0);
         combo = 0;
         maxCombo = 0;
         hp = 3;
@@ -2992,9 +3010,11 @@
             musicMaster.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.35);
           }
           musicStopTimeout = setTimeout(stopMeditationMusic, 1200);
+          const bKey = getBestScoreKey();
+          bestScore = Number(localStorage.getItem(bKey) || 0);
           if (score > bestScore) {
             bestScore = Math.floor(score);
-            localStorage.setItem("orbit_rb_best", bestScore);
+            localStorage.setItem(bKey, bestScore);
           }
           finalScoreEl.textContent = Math.floor(score);
           bestScoreEl.textContent = bestScore;
@@ -3027,6 +3047,13 @@
 
           pauseBtn.classList.add("hidden");
           gameoverOverlay.classList.remove("hidden");
+        } else if (gameMode === "daily" && dailyType === 2) {
+          // Always rewind to start of current phase when losing a heart in Block Gauntlet
+          objects = [];
+          waveInPart = 0;
+          waveCooldown = 1.1;
+          partBannerTimer = 1.4;
+          addFloatText(ringX, ringY - ringR * ringScale - 16, "PHASE REWIND", "#fca5a5");
         }
       }
 
@@ -3082,16 +3109,35 @@
         if (gameMode === "daily") {
           // Daily Challenge Infinite Modes
           if (waveInPart >= maxWaves && dailyType !== 1) {
+            if (dailyType === 0 && dailySwitchStep === 0) {
+              if (objects.length > 0) {
+                waveCooldown = 0.2;
+                return;
+              }
+              dailySwitchStep = 1;
+              dailyAlertTitle = "⚠ RULE CHANGING!";
+              dailyAlertSub = "GET READY FOR PART " + (part + 1);
+              dailyAlertTimer = 1.15;
+              playTone(440, 0.12, "triangle", 0.08, 660);
+              waveCooldown = 1.15;
+              return;
+            }
+            dailySwitchStep = 0;
             part += 1;
             waveInPart = 0;
             partHits = 0;
             partBannerTimer = 1.8;
-            if (dailyType === 0) pickDailyFilterRule();
+            if (dailyType === 0) {
+              pickDailyFilterRule();
+              dailyAlertTitle = `PART ${part} • NEW RULE`;
+              dailyAlertSub = dailyRuleLabel;
+              dailyAlertTimer = 1.3;
+            }
             applyShapeForPart(part);
             setBgDirectionForPart(part);
             score += 50;
             playTone(587.33, 0.22, "triangle", 0.06, 880);
-            waveCooldown = 1.8;
+            waveCooldown = dailyType === 0 ? 1.3 : 1.8;
             return;
           }
 
@@ -3099,40 +3145,87 @@
           const rxD = ringR * targetScale;
 
           if (dailyType === 0) {
-            // 0: Impulse Filter (Infinite rule-switching Parts)
+            // 0: Impulse Filter (Multi-orb drops + pre-switch alert + mid-Part rule switches + Crosses)
+            if (waveInPart === 3) {
+              if (objects.length > 0) {
+                waveCooldown = 0.2;
+                return;
+              }
+              if (dailySwitchStep === 0) {
+                dailySwitchStep = 1;
+                dailyAlertTitle = "⚠ RULE CHANGING!";
+                dailyAlertSub = "WATCH CLOSELY...";
+                dailyAlertTimer = 1.15;
+                playTone(440, 0.12, "triangle", 0.08, 660);
+                waveCooldown = 1.15;
+                return;
+              }
+              dailySwitchStep = 0;
+              waveInPart += 1;
+              pickDailyFilterRule();
+              dailyAlertTitle = "NEW RULE!";
+              dailyAlertSub = dailyRuleLabel;
+              dailyAlertTimer = 1.3;
+              playTone(620, 0.16, "triangle", 0.08, 920);
+              waveCooldown = 1.25;
+              return;
+            }
             waveInPart += 1;
-            const vy = 155 + diffD * 135;
-            const allShapes = part === 1 ? ["circle", "triangle"] : ["circle", "triangle", "square"];
-            const pickTeam = dailyRng() < 0.5 ? "red" : "blue";
-            const pickShape = allShapes[Math.floor(dailyRng() * allShapes.length)];
-            let forbid = false;
-            if (dailyFilterRule === "triangle") forbid = pickShape !== "triangle";
-            else if (dailyFilterRule === "square") forbid = pickShape !== "square";
-            else if (dailyFilterRule === "red") forbid = pickTeam !== "red";
-            else if (dailyFilterRule === "blue") forbid = pickTeam !== "blue";
+            const vy = 180 + diffD * 145;
+            const allShapes = ["circle", "triangle", "square"];
+            const burstCount = part === 1 ? 2 : part === 2 ? 3 : Math.min(4, 2 + Math.floor(part / 2));
+            const stepY = 128 - Math.min(28, diffD * 26);
 
-            const laneX = forbid
-              ? (dailyRng() * 2 - 1) * (rxD * 0.24)
-              : (dailyRng() < 0.5 ? -1 : 1) * rxD * (0.76 + dailyRng() * 0.14);
-            objects.push({
-              type: pickTeam,
-              shape: pickShape,
-              forbid,
-              x: ringX + laneX,
-              baseX: ringX + laneX,
-              y: -35,
-              vy,
-              r: 10,
-              rot: 0,
-              motion: (part >= 3 && !forbid && dailyRng() < 0.35) ? "sway" : "none",
-              amp: rxD * 0.1,
-              freq: 2.0,
-              phase: dailyRng() * 6,
-              age: 0,
-              hit: false,
-              passed: false
-            });
-            waveCooldown = Math.max(0.7, 1.25 - diffD * 0.45);
+            for (let k = 0; k < burstCount; k++) {
+              // Occasional spinning Cross in Part 2+
+              if (part >= 2 && k > 0 && dailyRng() < 0.24) {
+                const bx = (dailyRng() * 2 - 1) * (rxD * 0.24);
+                objects.push({
+                  type: "bomb", shape: "cross", forbid: false,
+                  x: ringX + bx, baseX: ringX + bx, y: -35 - k * stepY, vy, r: 10, rot: 0,
+                  motion: "none", age: 0, hit: false, passed: false
+                });
+                continue;
+              }
+              // Guarantee at least one catchable target and mix in forbidden decoys
+              const forceTarget = (k === 0 && dailyRng() < 0.65);
+              let pickTeam = dailyRng() < 0.5 ? "red" : "blue";
+              let pickShape = allShapes[Math.floor(dailyRng() * allShapes.length)];
+              if (forceTarget) {
+                if (dailyFilterRule === "triangle") pickShape = "triangle";
+                else if (dailyFilterRule === "square") pickShape = "square";
+                else if (dailyFilterRule === "red") pickTeam = "red";
+                else if (dailyFilterRule === "blue") pickTeam = "blue";
+              }
+              let forbid = false;
+              if (dailyFilterRule === "triangle") forbid = pickShape !== "triangle";
+              else if (dailyFilterRule === "square") forbid = pickShape !== "square";
+              else if (dailyFilterRule === "red") forbid = pickTeam !== "red";
+              else if (dailyFilterRule === "blue") forbid = pickTeam !== "blue";
+
+              const laneX = forbid
+                ? (dailyRng() * 2 - 1) * (rxD * 0.22)
+                : (dailyRng() < 0.5 ? -1 : 1) * rxD * (0.76 + dailyRng() * 0.14);
+              objects.push({
+                type: pickTeam,
+                shape: pickShape,
+                forbid,
+                x: ringX + laneX,
+                baseX: ringX + laneX,
+                y: -35 - k * stepY,
+                vy,
+                r: 10,
+                rot: 0,
+                motion: (part >= 3 && !forbid && dailyRng() < 0.38) ? "sway" : "none",
+                amp: rxD * 0.1,
+                freq: 2.1,
+                phase: dailyRng() * 6,
+                age: 0,
+                hit: false,
+                passed: false
+              });
+            }
+            waveCooldown = Math.max(0.45, 0.88 - diffD * 0.34);
             return;
           }
 
@@ -3499,6 +3592,7 @@
           if (invulnTimer > 0) invulnTimer -= dt;
           if (shakeTimer > 0) shakeTimer -= dt;
           if (partBannerTimer > 0) partBannerTimer = Math.max(0, partBannerTimer - dt);
+          if (dailyAlertTimer > 0) dailyAlertTimer = Math.max(0, dailyAlertTimer - dt);
           if (redPulse > 0) redPulse = Math.max(0, redPulse - dt * 4);
           if (bluePulse > 0) bluePulse = Math.max(0, bluePulse - dt * 4);
 
@@ -3629,8 +3723,7 @@
               if (hitPt) {
                 spawnBurst(hitPt.x, hitPt.y, hitPt.team === "red" ? RED : BLUE, 26, 240);
                 takeHit(hitPt.x, hitPt.y, true);
-                objects.splice(i, 1);
-                continue;
+                break;
               }
               if (!o.passed && o.y - o.h / 2 > ringY + ringR * ringScale + 12) {
                 o.passed = true;
@@ -4113,6 +4206,27 @@
             ctx.lineTo(-s, s);
             ctx.stroke();
           }
+          ctx.restore();
+        }
+
+        if (gameMode === "daily" && state === "playing" && dailyAlertTimer > 0 && dailyAlertTitle) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, dailyAlertTimer / 0.25);
+          ctx.fillStyle = "rgba(10, 12, 18, 0.88)";
+          ctx.beginPath();
+          ctx.roundRect(ringX - 135, H * 0.20, 270, 64, 16);
+          ctx.fill();
+          ctx.strokeStyle = "#fde047";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#fde047";
+          ctx.font = "800 13px -apple-system, sans-serif";
+          ctx.fillText(dailyAlertTitle, ringX, H * 0.20 + 21);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 16px -apple-system, sans-serif";
+          ctx.fillText(dailyAlertSub, ringX, H * 0.20 + 44);
           ctx.restore();
         }
 

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero Orbit — Standup Comedy Reel (9:16)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #07080c;
+      color: #f4f4f5;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 16px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    button {
+      background: #181a24;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #232636; }
+    button.primary { background: linear-gradient(135deg, #ef4444, #3b82f6); border: none; }
+    button.record { background: #dc2626; border: none; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .stage-wrap {
+      position: relative;
+      height: min(78vh, 800px);
+      aspect-ratio: 9 / 16;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.12);
+      background: #050508;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    .hint {
+      font-size: 12px; color: #9ca3af; text-align: center; max-width: 580px; line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <button id="playBtn" class="primary">▶ Play 17.5s Standup Reel</button>
+    <button id="recBtn" class="record">⏺ Export 17.5s Video (.webm)</button>
+    <button id="stopBtn">■ Stop</button>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="reelCanvas" width="720" height="1280"></canvas>
+  </div>
+
+  <p class="hint">
+    Updated: Audience asks <i>"Samay bhai, Zero Orbit pe tik jaoge?"</i> → drops mic → holds small phone on left with zoomed-in gameplay on the right → crashes &amp; breaks phone → punchline + crowd laughing → 30s Challenge!
+  </p>
+
+  <script>
+    const canvas = document.getElementById("reelCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = 720, H = 1280;
+    const DURATION = 17.5;
+
+    const playBtn = document.getElementById("playBtn");
+    const recBtn = document.getElementById("recBtn");
+    const stopBtn = document.getElementById("stopBtn");
+
+    const logoImg = new Image();
+    logoImg.src = "../logo.png";
+
+    // --- Audio (Groove + Mic Drop + Phone Smash + Crowd Laugh) ---
+    let audioCtx = null, masterGain = null, mediaDest = null, nodes = [];
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.85;
+        masterGain.connect(audioCtx.destination);
+        mediaDest = audioCtx.createMediaStreamDestination();
+        masterGain.connect(mediaDest);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function stopAudio() {
+      nodes.forEach(n => { try { n.stop(); } catch {} });
+      nodes = [];
+    }
+
+    function tone(freq, offset, dur, type = "sine", vol = 0.2, slide = null) {
+      const t = audioCtx.currentTime + offset;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t + dur);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(t); osc.stop(t + dur + 0.02);
+      nodes.push(osc);
+    }
+
+    function noiseBurst(offset, dur, freq, vol) {
+      const t = audioCtx.currentTime + offset;
+      const bufSize = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.35));
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = "bandpass"; bp.frequency.value = freq;
+      const g = audioCtx.createGain(); g.gain.value = vol;
+      src.connect(bp); bp.connect(g); g.connect(masterGain);
+      src.start(t);
+      nodes.push(src);
+    }
+
+    function scheduleAudio() {
+      stopAudio();
+      initAudio();
+      const beat = 60 / 126;
+      const bass = [55, 55, 65.41, 73.42, 82.41, 73.42, 65.41, 55];
+
+      for (let i = 0; i < 38; i++) {
+        const t = i * beat;
+        if (t > 17.0) break;
+        tone(138, t, 0.16, "sine", 0.38, 38);
+        tone(bass[i % bass.length], t, beat * 0.42, "sawtooth", 0.12);
+        if (i % 2 === 1) noiseBurst(t, 0.11, 1800, 0.18);
+      }
+
+      // Mic drop thud (2.9s)
+      tone(120, 2.9, 0.22, "sine", 0.45, 35);
+      noiseBurst(2.9, 0.15, 700, 0.3);
+
+      // Game Over buzz (7.1s)
+      tone(175, 7.1, 0.38, "sawtooth", 0.32, 48);
+
+      // Phone smash crash (8.9s)
+      noiseBurst(8.9, 0.45, 3200, 0.48);
+      tone(110, 8.9, 0.25, "square", 0.32, 32);
+
+      // Crowd laugh bursts (11.7s - 14.1s)
+      for (let k = 0; k < 8; k++) {
+        noiseBurst(11.7 + k * 0.24, 0.20, 1200 + (k % 3) * 350, 0.24);
+      }
+    }
+
+    // --- Stage Drawing ---
+    function drawStandupStage(t, crowdLaughing, askHandUp) {
+      ctx.fillStyle = "#160d0f";
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(255,140,100,0.07)";
+      ctx.lineWidth = 2;
+      for (let row = 0; row < 20; row++) {
+        const y = row * 48;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        const off = (row % 2) * 55;
+        for (let col = 0; col < 8; col++) {
+          ctx.beginPath(); ctx.moveTo(col * 110 + off, y); ctx.lineTo(col * 110 + off, y + 48); ctx.stroke();
+        }
+      }
+
+      // Spotlight cone
+      const spot = ctx.createRadialGradient(W / 2, 180, 40, W / 2, 620, 560);
+      spot.addColorStop(0, "rgba(255,230,170,0.28)");
+      spot.addColorStop(0.55, "rgba(255,180,100,0.08)");
+      spot.addColorStop(1, "rgba(0,0,0,0.72)");
+      ctx.fillStyle = spot;
+      ctx.fillRect(0, 0, W, H);
+
+      // Wooden stage floor
+      ctx.fillStyle = "#241612";
+      ctx.fillRect(0, 910, W, 370);
+      ctx.strokeStyle = "rgba(255,200,150,0.18)";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, 910); ctx.lineTo(W, 910); ctx.stroke();
+
+      // Audience silhouettes at bottom
+      ctx.fillStyle = "#07070b";
+      for (let i = 0; i < 7; i++) {
+        const ax = 60 + i * 100;
+        const bounce = crowdLaughing ? Math.abs(Math.sin(t * 16 + i)) * 22 : 0;
+        ctx.beginPath(); ctx.arc(ax, 1140 - bounce, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(ax - 44, 1170 - bounce, 88, 120, 30); ctx.fill();
+
+        // Audience member #1 raising hand to ask Samay
+        if (askHandUp && i === 1) {
+          ctx.strokeStyle = "#07070b"; ctx.lineWidth = 18; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(ax + 24, 1185); ctx.lineTo(ax + 44, 1085); ctx.stroke();
+        }
+      }
+
+      if (crowdLaughing) {
+        ctx.fillStyle = "#fde047";
+        ctx.font = "900 32px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ["😂", "HAHA!", "😂", "💀"].forEach((txt, idx) => {
+          const lx = 130 + idx * 155;
+          const ly = 1070 - Math.abs(Math.sin(t * 12 + idx)) * 26;
+          ctx.fillText(txt, lx, ly);
+        });
+      }
+    }
+
+    function drawCheckedShirtBoy(x, y, mood, micInHand, smallPhoneInHand, throwArm = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Torso base (Red checked shirt)
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(-90, 45, 180, 250, 46);
+      ctx.clip();
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(-90, 45, 180, 250);
+      ctx.strokeStyle = "rgba(20,10,10,0.55)";
+      ctx.lineWidth = 8;
+      for (let gx = -90; gx <= 90; gx += 28) {
+        ctx.beginPath(); ctx.moveTo(gx, 45); ctx.lineTo(gx, 295); ctx.stroke();
+      }
+      for (let gy = 55; gy <= 295; gy += 28) {
+        ctx.beginPath(); ctx.moveTo(-90, gy); ctx.lineTo(90, gy); ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.lineWidth = 2;
+      for (let gx = -76; gx <= 90; gx += 28) {
+        ctx.beginPath(); ctx.moveTo(gx, 45); ctx.lineTo(gx, 295); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Neck & Head
+      ctx.fillStyle = "#eab68c";
+      ctx.fillRect(-20, 12, 40, 40);
+      ctx.beginPath(); ctx.arc(0, -40, 58, 0, Math.PI * 2); ctx.fill();
+
+      // Hair + Light beard/stubble
+      ctx.fillStyle = "#18181b";
+      ctx.beginPath(); ctx.arc(0, -56, 60, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(24,24,27,0.22)";
+      ctx.beginPath(); ctx.arc(0, -25, 54, 0.25, Math.PI - 0.25); ctx.fill();
+
+      // Eyes & Mouth
+      ctx.fillStyle = "#111827";
+      if (mood === "smug" || mood === "speak") {
+        ctx.beginPath(); ctx.arc(-20, -44, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(20, -44, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, -18, 14, mood === "speak" ? 11 : 6, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (mood === "focus") {
+        ctx.fillRect(-30, -48, 20, 6);
+        ctx.fillRect(10, -48, 20, 6);
+        ctx.fillRect(-12, -20, 24, 5);
+      } else if (mood === "rage") {
+        ctx.strokeStyle = "#111827"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(-32, -58); ctx.lineTo(-10, -48); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(32, -58); ctx.lineTo(10, -48); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-20, -40, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(20, -40, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#7f1d1d";
+        ctx.beginPath(); ctx.ellipse(0, -16, 18, 15, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Mic in right hand
+      if (micInHand) {
+        ctx.save();
+        ctx.translate(90, 95);
+        ctx.rotate(-0.45);
+        ctx.fillStyle = "#27272a"; ctx.fillRect(-6, 0, 12, 58);
+        ctx.fillStyle = "#a1a1aa"; ctx.beginPath(); ctx.arc(0, -6, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Small phone held in hands (does NOT cover his face/chest!)
+      if (smallPhoneInHand) {
+        // Arms/hands holding small phone at waist-chest height
+        ctx.fillStyle = "#eab68c";
+        ctx.beginPath(); ctx.arc(-38, 170, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(38, 170, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#18181b";
+        ctx.beginPath(); ctx.roundRect(-24, 125, 48, 86, 8); ctx.fill();
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath(); ctx.roundRect(-20, 131, 40, 74, 5); ctx.fill();
+        // Tiny glowing dots inside small phone
+        ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(-6, 168, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#3b82f6"; ctx.beginPath(); ctx.arc(6, 168, 4, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Throwing arm
+      if (throwArm > 0) {
+        ctx.save();
+        ctx.translate(92, 70);
+        ctx.rotate(-1.8 + throwArm * 2.6);
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath(); ctx.roundRect(-14, 0, 28, 85, 12); ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function drawZoomedSideGame(px, py, scale, t, crashed, cracked, showZoomLineFrom) {
+      if (showZoomLineFrom) {
+        // Dashed zoom callout lines from small phone in hand to zoomed side screen
+        ctx.save();
+        ctx.strokeStyle = "rgba(96,165,250,0.45)";
+        ctx.setLineDash([8, 8]);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(showZoomLineFrom.x, showZoomLineFrom.y - 35);
+        ctx.lineTo(px - 115 * scale, py - 170 * scale);
+        ctx.moveTo(showZoomLineFrom.x, showZoomLineFrom.y + 35);
+        ctx.lineTo(px - 115 * scale, py + 170 * scale);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(scale, scale);
+
+      ctx.shadowColor = "rgba(0,0,0,0.72)"; ctx.shadowBlur = 28;
+      ctx.fillStyle = "#18181b";
+      ctx.beginPath(); ctx.roundRect(-125, -220, 250, 440, 30); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#60a5fa"; ctx.lineWidth = 4; ctx.stroke();
+
+      ctx.beginPath(); ctx.roundRect(-113, -208, 226, 416, 22); ctx.clip();
+      ctx.fillStyle = "#060810";
+      ctx.fillRect(-113, -208, 226, 416);
+
+      // Zero Orbit gameplay inside zoomed screen
+      const ocx = 0, ocy = 48, or = 62;
+      const ang = t * 5.2;
+      ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(ocx, ocy, or, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 8; ctx.lineCap = "round";
+      ctx.strokeStyle = "#ef4444"; ctx.beginPath(); ctx.arc(ocx, ocy, or, ang - 0.85, ang + 0.85); ctx.stroke();
+      ctx.strokeStyle = "#3b82f6"; ctx.beginPath(); ctx.arc(ocx, ocy, or, ang + Math.PI - 0.85, ang + Math.PI + 0.85); ctx.stroke();
+      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(ocx + Math.cos(ang)*or, ocy + Math.sin(ang)*or, 10, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#3b82f6"; ctx.beginPath(); ctx.arc(ocx + Math.cos(ang+Math.PI)*or, ocy + Math.sin(ang+Math.PI)*or, 10, 0, Math.PI*2); ctx.fill();
+
+      // Falling obstacle + score
+      const dropY = -180 + ((t * 280) % 250);
+      ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-14, dropY - 14); ctx.lineTo(14, dropY + 14); ctx.moveTo(14, dropY - 14); ctx.lineTo(-14, dropY + 14); ctx.stroke();
+
+      ctx.fillStyle = "#fff"; ctx.font = "900 24px system-ui, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(crashed ? "2" : String(Math.min(2, Math.floor((t - 4.6) * 1.1))), -92, -168);
+
+      if (crashed) {
+        ctx.fillStyle = "rgba(220,38,38,0.88)";
+        ctx.fillRect(-113, -208, 226, 416);
+        ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+        ctx.font = "900 28px system-ui, sans-serif";
+        ctx.fillText("GAME OVER", 0, -6);
+        ctx.font = "800 18px system-ui, sans-serif";
+        ctx.fillText("SCORE: 2 💀", 0, 26);
+      }
+
+      if (cracked) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-40, -90); ctx.lineTo(10, -10); ctx.lineTo(-55, 65);
+        ctx.moveTo(10, -10); ctx.lineTo(75, 45);
+        ctx.moveTo(10, -10); ctx.lineTo(35, -120);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawCaption(title, sub, accent = "#fde047") {
+      ctx.save();
+      ctx.translate(W / 2, 128);
+      ctx.fillStyle = "rgba(0,0,0,0.78)";
+      ctx.beginPath(); ctx.roundRect(-320, -56, 640, 114, 18); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fff";
+      ctx.font = "900 31px system-ui, sans-serif";
+      ctx.fillText(title, 0, -6);
+      ctx.fillStyle = accent;
+      ctx.font = "800 21px system-ui, sans-serif";
+      ctx.fillText(sub, 0, 32);
+      ctx.restore();
+    }
+
+    function drawSpeech(x, y, line1, line2 = "", bg = "#ffffff", col2 = "#dc2626") {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.roundRect(-250, -48, 500, line2 ? 96 : 68, 20); ctx.fill();
+      ctx.fillStyle = "#111827";
+      ctx.textAlign = "center";
+      ctx.font = "900 23px system-ui, sans-serif";
+      ctx.fillText(line1, 0, line2 ? -8 : 8);
+      if (line2) {
+        ctx.fillStyle = col2;
+        ctx.fillText(line2, 0, 28);
+      }
+      ctx.restore();
+    }
+
+    function renderFrame(t) {
+      const crowdLaugh = t >= 11.6 && t < 14.3;
+      const askHandUp = t < 2.8;
+      drawStandupStage(t, crowdLaugh, askHandUp);
+
+      // Mic stand
+      ctx.strokeStyle = "#71717a"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(130, 910); ctx.lineTo(130, 560); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(95, 910); ctx.lineTo(165, 910); ctx.stroke();
+
+      if (t < 2.8) {
+        // Scene 1: Audience asks Samay
+        drawCheckedShirtBoy(W / 2, 620, "smug", true, false);
+        drawSpeech(285, 975, '"SAMAY BHAI, ZERO ORBIT', 'PE TIK JAOGE?" 🎤', "#fef08a", "#1d4ed8");
+        drawCaption("SAMAY CAN NOT SURVIVE THIS GAME...", "AUDIENCE CHALLENGED HIM 😂");
+      } else if (t < 4.6) {
+        // Scene 2: Drops mic, pulls out small phone
+        const dropProg = Math.min(1, (t - 2.8) / 0.5);
+        const micY = 690 + dropProg * 210;
+        ctx.save(); ctx.translate(460, micY); ctx.rotate(dropProg * 1.4);
+        ctx.fillStyle = "#27272a"; ctx.fillRect(-5, 0, 10, 48);
+        ctx.fillStyle = "#a1a1aa"; ctx.beginPath(); ctx.arc(0, -5, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        drawCheckedShirtBoy(W / 2, 620, "focus", false, true);
+        drawCaption("DROPPED THE MIC 🎤", "TAKES OUT PHONE TO PROVE THEM WRONG");
+      } else if (t < 8.5) {
+        // Scene 3: Samay on left holding small phone, zoomed game view on right!
+        const crashed = t >= 7.05;
+        const shake = crashed && t < 7.45 ? (Math.random() - 0.5) * 16 : 0;
+        drawCheckedShirtBoy(215, 620, crashed ? "rage" : "focus", false, true);
+        drawZoomedSideGame(525 + shake, 600 + shake * 0.4, 1.05, t, crashed, false, { x: 238, y: 785 });
+        drawCaption(
+          crashed ? "OUT IN 2 SECONDS!! 💀" : "HOLD ON... FOCUSING 👀",
+          crashed ? "SCORE: 2 — DID NOT LAST 😂" : "ZOOMED SCREEN VIEW →",
+          crashed ? "#f87171" : "#60a5fa"
+        );
+      } else if (t < 11.4) {
+        // Scene 4: Throws & breaks phone!
+        const p = Math.min(1, (t - 8.5) / 0.55);
+        drawCheckedShirtBoy(260, 620, "rage", false, false, p);
+        const px = 310 + p * 210;
+        const py = 740 + p * p * 150;
+        const broken = t >= 8.95;
+        drawZoomedSideGame(px, py, 0.58, t, true, broken, null);
+        if (broken && t < 9.6) {
+          ctx.fillStyle = "#fde047"; ctx.font = "900 34px system-ui, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("💥 CRASH!! 💥", px, py - 105);
+        }
+        drawCaption("RAGE QUIT!! 📱💥", "THREW & BROKE HIS OWN PHONE", "#f87171");
+      } else if (t < 14.3) {
+        // Scene 5: Picks mic back up + Punchline + Crowd laughing
+        drawCheckedShirtBoy(W / 2, 620, "speak", true, false);
+        drawSpeech(W / 2, 410, '"YAHAN BHI LAMBA', 'NAHI TIKA BH**CH*D" 💀');
+        drawCaption("STANDUP SPECIAL RUINED 😂", "CROWD LOSING IT");
+      } else {
+        // Scene 6: 30s Challenge End Card
+        const fade = Math.min(1, (t - 14.3) / 0.35);
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = "#050508";
+        ctx.fillRect(0, 0, W, H);
+        if (logoImg.complete) {
+          ctx.drawImage(logoImg, W / 2 - 130, H * 0.32 - 130, 260, 260);
+        }
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 44px system-ui, sans-serif";
+        ctx.fillText("CAN YOU SURVIVE", W / 2, H * 0.56);
+        ctx.fillStyle = "#60a5fa";
+        ctx.font = "900 52px system-ui, sans-serif";
+        ctx.fillText("30 SECONDS?", W / 2, H * 0.625);
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.font = "800 26px system-ui, sans-serif";
+        ctx.fillText("TRY IT YOURSELF — ZERO ORBIT 👇", W / 2, H * 0.72);
+        ctx.restore();
+      }
+
+      // Progress bar
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.fillRect(60, H - 46, W - 120, 6);
+      const pg = ctx.createLinearGradient(60, 0, W - 60, 0);
+      pg.addColorStop(0, "#ef4444"); pg.addColorStop(1, "#3b82f6");
+      ctx.fillStyle = pg;
+      ctx.fillRect(60, H - 46, (W - 120) * Math.min(1, t / DURATION), 6);
+    }
+
+    let animId = null, recorder = null;
+
+    function startReel(recordVideo = false) {
+      cancelAnimationFrame(animId);
+      scheduleAudio();
+      const t0 = performance.now();
+
+      if (recordVideo) {
+        const videoStream = canvas.captureStream(60);
+        const combined = new MediaStream([
+          ...videoStream.getVideoTracks(),
+          ...mediaDest.stream.getAudioTracks()
+        ]);
+        const chunks = [];
+        recorder = new MediaRecorder(combined, { mimeType: "video/webm;codecs=vp9,opus" });
+        recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: "video/webm" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "zero-orbit-standup-reel.webm";
+          a.click();
+          recBtn.disabled = false; recBtn.textContent = "⏺ Export 17.5s Video (.webm)";
+        };
+        recBtn.disabled = true; recBtn.textContent = "⏺ Recording 17.5s...";
+        recorder.start();
+      }
+
+      function tick(now) {
+        const elapsed = (now - t0) / 1000;
+        if (elapsed >= DURATION) {
+          renderFrame(DURATION);
+          if (recorder && recorder.state === "recording") recorder.stop();
+          return;
+        }
+        renderFrame(elapsed);
+        animId = requestAnimationFrame(tick);
+      }
+      animId = requestAnimationFrame(tick);
+    }
+
+    playBtn.onclick = () => startReel(false);
+    recBtn.onclick = () => startReel(true);
+    stopBtn.onclick = () => {
+      cancelAnimationFrame(animId); stopAudio();
+      if (recorder && recorder.state === "recording") recorder.stop();
+      renderFrame(0);
+    };
+
+    renderFrame(0);
+  </script>
+</body>
+</html>

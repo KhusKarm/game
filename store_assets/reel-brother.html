@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero Orbit — Brother Snatches Phone Reel (9:16)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #07080c;
+      color: #f4f4f5;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 16px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    button {
+      background: #181a24;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #232636; }
+    button.primary { background: linear-gradient(135deg, #ef4444, #3b82f6); border: none; }
+    button.record { background: #dc2626; border: none; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .stage-wrap {
+      position: relative;
+      height: min(78vh, 800px);
+      aspect-ratio: 9 / 16;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.12);
+      background: #050508;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    .hint {
+      font-size: 12px; color: #9ca3af; text-align: center; max-width: 580px; line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <button id="playBtn" class="primary">▶ Play 16s Story Reel</button>
+    <button id="recBtn" class="record">⏺ Export 16s Video (.webm)</button>
+    <button id="stopBtn">■ Stop</button>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="reelCanvas" width="720" height="1280"></canvas>
+  </div>
+
+  <p class="hint">
+    Animated 16s Reel: You playing smoothly → Brother snatches the phone → Fails 3 times in a row → <b>Survive 30s Challenge</b> end card. Click <b>⏺ Export 16s Video (.webm)</b> to download!
+  </p>
+
+  <script>
+    const canvas = document.getElementById("reelCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = 720, H = 1280;
+    const DURATION = 16.0;
+
+    const playBtn = document.getElementById("playBtn");
+    const recBtn = document.getElementById("recBtn");
+    const stopBtn = document.getElementById("stopBtn");
+
+    const logoImg = new Image();
+    logoImg.src = "../logo.png";
+
+    // --- Audio (Music + Comedic SFX) ---
+    let audioCtx = null, masterGain = null, mediaDest = null, nodes = [];
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.85;
+        masterGain.connect(audioCtx.destination);
+        mediaDest = audioCtx.createMediaStreamDestination();
+        masterGain.connect(mediaDest);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function stopAudio() {
+      nodes.forEach(n => { try { n.stop(); } catch {} });
+      nodes = [];
+    }
+
+    function tone(freq, offset, dur, type = "sine", vol = 0.2, slide = null) {
+      const t = audioCtx.currentTime + offset;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t + dur);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(t); osc.stop(t + dur + 0.02);
+      nodes.push(osc);
+    }
+
+    function scheduleAudio() {
+      stopAudio();
+      initAudio();
+      const beat = 60 / 132;
+      const bass = [55, 55, 65.41, 73.42, 82.41, 73.42, 65.41, 55];
+      const arp  = [220, 261.63, 329.63, 440, 392, 329.63];
+
+      for (let i = 0; i < 36; i++) {
+        const t = i * beat;
+        if (t > 15.6) break;
+        tone(140, t, 0.16, "sine", 0.42, 38); // kick
+        tone(bass[i % bass.length], t, beat * 0.42, "sawtooth", 0.13);
+        tone(arp[(i * 2) % arp.length], t, 0.12, "triangle", 0.07);
+        tone(arp[(i * 2 + 1) % arp.length], t + beat * 0.5, 0.12, "triangle", 0.07);
+      }
+
+      // Catch chimes during pro play (0-4.5s)
+      [1.1, 2.0, 2.9, 3.8].forEach(t => tone(660, t, 0.1, "sine", 0.18, 990));
+      // Whoosh on snatch (4.6s)
+      tone(220, 4.6, 0.25, "triangle", 0.25, 880);
+      // 3 funny fail buzzes for brother (7.5s, 9.6s, 11.8s)
+      [7.5, 9.6, 11.8].forEach(t => {
+        tone(165, t, 0.32, "sawtooth", 0.30, 52);
+        tone(125, t + 0.08, 0.28, "square", 0.18, 45);
+      });
+    }
+
+    // --- Drawing Helpers ---
+    function drawRoomBg(t) {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#101322");
+      g.addColorStop(1, "#06070c");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // Ambient LED strip glow on wall
+      ctx.fillStyle = "rgba(59,130,246,0.09)";
+      ctx.beginPath(); ctx.arc(140, 360, 220, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(239,68,68,0.09)";
+      ctx.beginPath(); ctx.arc(580, 360, 220, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawCharacter(x, y, shirtCol, hairCol, mood, scale = 1, handRaise = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      // Body / Hoodie
+      ctx.fillStyle = shirtCol;
+      ctx.beginPath();
+      ctx.roundRect(-85, 45, 170, 220, 55);
+      ctx.fill();
+
+      // Neck & Head
+      ctx.fillStyle = "#f1c29b";
+      ctx.fillRect(-20, 15, 40, 42);
+      ctx.beginPath(); ctx.arc(0, -35, 58, 0, Math.PI * 2); ctx.fill();
+
+      // Hair
+      ctx.fillStyle = hairCol;
+      ctx.beginPath();
+      ctx.arc(0, -52, 60, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes & Expression
+      ctx.fillStyle = "#111827";
+      if (mood === "chill") {
+        ctx.beginPath(); ctx.arc(-20, -38, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(20, -38, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#111827"; ctx.lineWidth = 4; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.arc(0, -18, 16, 0.15, Math.PI - 0.15); ctx.stroke();
+      } else if (mood === "cocky") {
+        ctx.beginPath(); ctx.arc(-20, -38, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(20, -38, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#111827"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(-14, -15); ctx.quadraticCurveTo(4, -8, 22, -22); ctx.stroke();
+      } else if (mood === "shock") {
+        ctx.beginPath(); ctx.arc(-20, -40, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(20, -40, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, -12, 12, 16, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (mood === "panic") {
+        // X / dizzy eyes + sweat drop
+        ctx.strokeStyle = "#111827"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(-26, -45); ctx.lineTo(-14, -33); ctx.moveTo(-14, -45); ctx.lineTo(-26, -33); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(14, -45); ctx.lineTo(26, -33); ctx.moveTo(26, -45); ctx.lineTo(14, -33); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-18, -10); ctx.quadraticCurveTo(0, -24, 18, -10); ctx.stroke();
+        // Sweat drop
+        ctx.fillStyle = "#60a5fa";
+        ctx.beginPath(); ctx.arc(46, -48, 8, 0, Math.PI * 2); ctx.fill();
+      } else if (mood === "laugh") {
+        ctx.strokeStyle = "#111827"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(-20, -36, 9, Math.PI, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(20, -36, 9, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = "#111827";
+        ctx.beginPath(); ctx.arc(0, -18, 16, 0, Math.PI); ctx.fill();
+      }
+
+      // Hands raised in shock if phone snatched
+      if (handRaise > 0) {
+        ctx.fillStyle = "#f1c29b";
+        ctx.beginPath(); ctx.arc(-95, 25 - handRaise * 45, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(95, 25 - handRaise * 45, 20, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawPhone(px, py, rot, t, mode, attemptNum, failFlash) {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(rot);
+
+      // Phone body
+      ctx.shadowColor = "rgba(0,0,0,0.65)"; ctx.shadowBlur = 28;
+      ctx.fillStyle = "#18181b";
+      ctx.beginPath(); ctx.roundRect(-135, -245, 270, 490, 34); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.lineWidth = 4; ctx.stroke();
+
+      // Screen clip
+      ctx.beginPath(); ctx.roundRect(-121, -231, 242, 462, 24); ctx.clip();
+      ctx.fillStyle = "#060810";
+      ctx.fillRect(-121, -231, 242, 462);
+
+      // Mini Zero Orbit inside phone screen
+      const ocx = 0, ocy = 55, or = 64;
+      const spd = mode === "pro" ? 3.2 : 6.5;
+      const ang = t * spd;
+
+      ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ocx, ocy, or, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.lineWidth = 8; ctx.lineCap = "round";
+      ctx.strokeStyle = "#ef4444";
+      ctx.beginPath(); ctx.arc(ocx, ocy, or, ang - 0.85, ang + 0.85); ctx.stroke();
+      ctx.strokeStyle = "#3b82f6";
+      ctx.beginPath(); ctx.arc(ocx, ocy, or, ang + Math.PI - 0.85, ang + Math.PI + 0.85); ctx.stroke();
+
+      // Balls
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath(); ctx.arc(ocx + Math.cos(ang) * or, ocy + Math.sin(ang) * or, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#3b82f6";
+      ctx.beginPath(); ctx.arc(ocx + Math.cos(ang + Math.PI) * or, ocy + Math.sin(ang + Math.PI) * or, 10, 0, Math.PI * 2); ctx.fill();
+
+      // Falling shapes / cross
+      const dropY = -200 + ((t * 280) % 280);
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath(); ctx.arc(-40, dropY, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(25, dropY - 45); ctx.lineTo(45, dropY - 25); ctx.moveTo(45, dropY - 45); ctx.lineTo(25, dropY - 25); ctx.stroke();
+
+      // Score on phone
+      ctx.fillStyle = "#fff"; ctx.font = "900 22px system-ui, sans-serif"; ctx.textAlign = "left";
+      const scoreVal = mode === "pro" ? Math.floor(12 + t * 3.5) : (attemptNum === 3 ? 2 : attemptNum === 2 ? 0 : 1);
+      ctx.fillText(String(scoreVal), -102, -195);
+
+      // Brother FAIL overlay on phone
+      if (failFlash > 0) {
+        ctx.fillStyle = `rgba(220,38,38,${0.86 * Math.min(1, failFlash * 1.4)})`;
+        ctx.fillRect(-121, -231, 242, 462);
+        ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+        ctx.font = "900 30px system-ui, sans-serif";
+        ctx.fillText("GAME OVER", 0, -10);
+        ctx.font = "800 18px system-ui, sans-serif";
+        ctx.fillText(`SCORE: ${scoreVal} 💀`, 0, 24);
+      }
+
+      // Thumbs gripping phone
+      ctx.fillStyle = "#f1c29b";
+      const thumbTap = Math.sin(t * (mode === "pro" ? 8 : 22)) * 10;
+      ctx.beginPath(); ctx.ellipse(-118, 115 + thumbTap, 24, 16, 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(118, 115 - thumbTap, 24, 16, -0.3, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawTopCaption(title, sub, accent = "#60a5fa") {
+      ctx.save();
+      ctx.translate(W / 2, 130);
+      ctx.fillStyle = "rgba(0,0,0,0.74)";
+      ctx.beginPath(); ctx.roundRect(-310, -56, 620, 114, 18); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fff";
+      ctx.font = "900 34px system-ui, sans-serif";
+      ctx.fillText(title, 0, -6);
+      ctx.fillStyle = accent;
+      ctx.font = "800 22px system-ui, sans-serif";
+      ctx.fillText(sub, 0, 32);
+      ctx.restore();
+    }
+
+    function drawSpeechBubble(x, y, text) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.roundRect(-150, -34, 300, 62, 18); ctx.fill();
+      ctx.fillStyle = "#111827";
+      ctx.textAlign = "center";
+      ctx.font = "900 21px system-ui, sans-serif";
+      ctx.fillText(text, 0, 5);
+      ctx.restore();
+    }
+
+    function renderFrame(t) {
+      drawRoomBg(t);
+
+      if (t < 4.5) {
+        // Scene 1: Pro playing smoothly
+        drawCharacter(W / 2, 470, "#2563eb", "#18181b", "chill", 1.05);
+        // Brother peeking from right
+        const peekX = 640 - Math.max(0, t - 2.4) * 55;
+        drawCharacter(peekX, 510, "#dc2626", "#27272a", "cocky", 0.85);
+        drawPhone(W / 2, 860, 0, t, "pro", 0, 0);
+        drawTopCaption("ME PLAYING ZERO ORBIT 😎", "SMOOTH CATCHES. ZERO STRESS.");
+      } else if (t < 6.2) {
+        // Scene 2: Brother snatches phone!
+        const p = Math.min(1, (t - 4.5) / 0.85);
+        drawCharacter(210, 490, "#2563eb", "#18181b", "shock", 0.98, p);
+        drawCharacter(480 - p * 80, 490, "#dc2626", "#27272a", "cocky", 0.98);
+        const px = 360 + Math.sin(p * Math.PI) * 70 + p * 30;
+        const rot = Math.sin(p * Math.PI) * 0.35;
+        drawPhone(px, 860 - Math.sin(p * Math.PI) * 60, rot, t, "bro", 1, 0);
+        drawSpeechBubble(430, 320, '"BRO IT LOOKS EASY!"');
+        drawTopCaption("BROTHER SNATCHES PHONE 😂", "WATCH WHAT HAPPENS NEXT...", "#f87171");
+      } else if (t < 12.5) {
+        // Scene 3: Brother fails 3 times in a row!
+        const attemptNum = t < 8.2 ? 1 : t < 10.2 ? 2 : 3;
+        const attemptStart = attemptNum === 1 ? 6.2 : attemptNum === 2 ? 8.2 : 10.2;
+        const local = t - attemptStart;
+        const isFail = local > 1.15;
+        const shake = isFail && local < 1.55 ? (Math.random() - 0.5) * 20 : 0;
+
+        drawCharacter(175, 530, "#2563eb", "#18181b", "laugh", 0.84);
+        drawCharacter(445 + shake * 0.4, 480, "#dc2626", "#27272a", isFail ? "panic" : "cocky", 1.05);
+        drawPhone(445 + shake, 860 + shake * 0.5, shake * 0.015, t, "bro", attemptNum, isFail ? (local - 1.15) * 2 : 0);
+
+        const quotes = ['"WAIT I WASN\'T READY!"', '"BRO THE CONTROLS?!"', '"OKAY LAST TRY!!" 💀'];
+        drawSpeechBubble(455, 320, quotes[attemptNum - 1]);
+        drawTopCaption(`ATTEMPT #${attemptNum}: FAILED IN 1s 💀`, "HE THOUGHT IT WAS EASY 😂", "#f87171");
+      } else {
+        // Scene 4: 30s Challenge End Card
+        const fade = Math.min(1, (t - 12.5) / 0.35);
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = "#050508";
+        ctx.fillRect(0, 0, W, H);
+        if (logoImg.complete) {
+          ctx.drawImage(logoImg, W / 2 - 130, H * 0.32 - 130, 260, 260);
+        }
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 44px system-ui, sans-serif";
+        ctx.fillText("CAN YOU SURVIVE", W / 2, H * 0.56);
+        ctx.fillStyle = "#60a5fa";
+        ctx.font = "900 52px system-ui, sans-serif";
+        ctx.fillText("30 SECONDS?", W / 2, H * 0.625);
+
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.font = "800 26px system-ui, sans-serif";
+        ctx.fillText("TRY IT YOURSELF — ZERO ORBIT 👇", W / 2, H * 0.72);
+        ctx.restore();
+      }
+
+      // Progress bar
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.fillRect(60, H - 46, W - 120, 6);
+      const pg = ctx.createLinearGradient(60, 0, W - 60, 0);
+      pg.addColorStop(0, "#ef4444"); pg.addColorStop(1, "#3b82f6");
+      ctx.fillStyle = pg;
+      ctx.fillRect(60, H - 46, (W - 120) * Math.min(1, t / DURATION), 6);
+    }
+
+    let animId = null, recorder = null;
+
+    function startReel(recordVideo = false) {
+      cancelAnimationFrame(animId);
+      scheduleAudio();
+      const t0 = performance.now();
+
+      if (recordVideo) {
+        const videoStream = canvas.captureStream(60);
+        const combined = new MediaStream([
+          ...videoStream.getVideoTracks(),
+          ...mediaDest.stream.getAudioTracks()
+        ]);
+        const chunks = [];
+        recorder = new MediaRecorder(combined, { mimeType: "video/webm;codecs=vp9,opus" });
+        recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: "video/webm" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "zero-orbit-brother-reel.webm";
+          a.click();
+          recBtn.disabled = false; recBtn.textContent = "⏺ Export 16s Video (.webm)";
+        };
+        recBtn.disabled = true; recBtn.textContent = "⏺ Recording 16s...";
+        recorder.start();
+      }
+
+      function tick(now) {
+        const elapsed = (now - t0) / 1000;
+        if (elapsed >= DURATION) {
+          renderFrame(DURATION);
+          if (recorder && recorder.state === "recording") recorder.stop();
+          return;
+        }
+        renderFrame(elapsed);
+        animId = requestAnimationFrame(tick);
+      }
+      animId = requestAnimationFrame(tick);
+    }
+
+    playBtn.onclick = () => startReel(false);
+    recBtn.onclick = () => startReel(true);
+    stopBtn.onclick = () => {
+      cancelAnimationFrame(animId); stopAudio();
+      if (recorder && recorder.state === "recording") recorder.stop();
+      renderFrame(0);
+    };
+
+    renderFrame(0);
+  </script>
+</body>
+</html>
